@@ -53,6 +53,7 @@ narou.rs v0.4.0 以降は、同じバージョンが 2 種類の zip で配布�
 | Java | 必要 | **不要** |
 | AozoraEpub3 のダウンロード | 必要 | **不要** |
 | ライセンス | BSD-2-Clause | GPL-3.0 |
+{: style="overflow-wrap: anywhere;"}
 
 ### どちらのエンジンが使われるか
 
@@ -103,30 +104,30 @@ AozoraEpub3（hmdev 氏の原作と、そこから派生した改造版 AozoraEp
 
 見え方は EPUB リーダーによって変わります。お使いのリーダーでは異なる表示になる場合があります。
 
-<table>
+<table style="table-layout: fixed; width: 100%;">
 <thead>
-<tr><th style="width: 16%;">ページ</th><th>組み込みエンジン（GPL 版）</th><th>AozoraEpub3-JDK21</th></tr>
+<tr><th style="width: 18%;">ページ</th><th>組み込みエンジン（GPL 版）</th><th>AozoraEpub3-JDK21</th></tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>扉</strong><br/>書名と著者名</td>
-<td><img src="assets/narou-rs/engine-compare/title-lite.png" alt="組み込みエンジンの扉。書名が左寄せの横書きで、下に罫線と著者名が並ぶ" width="480"/></td>
-<td><img src="assets/narou-rs/engine-compare/title-java.png" alt="AozoraEpub3-JDK21 の扉。書名と著者名が中央揃えの横書きで上下に離れて並ぶ" width="480"/></td>
+<td style="vertical-align: top;"><strong>扉</strong><br/>書名と著者名</td>
+<td><img src="assets/narou-rs/engine-compare/title-lite.png" alt="組み込みエンジンの扉。書名が左寄せの横書きで、下に罫線と著者名が並ぶ" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="assets/narou-rs/engine-compare/title-java.png" alt="AozoraEpub3-JDK21 の扉。書名と著者名が中央揃えの横書きで上下に離れて並ぶ" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 <tr>
-<td><strong>目次</strong></td>
-<td><img src="assets/narou-rs/engine-compare/toc-lite.png" alt="組み込みエンジンの目次。章の下に話が字下げされた階層表示" width="480"/></td>
-<td><img src="assets/narou-rs/engine-compare/toc-java.png" alt="AozoraEpub3-JDK21 の目次。章の下に話が字下げされ、行頭に黒丸が付く階層表示" width="480"/></td>
+<td style="vertical-align: top;"><strong>目次</strong></td>
+<td><img src="assets/narou-rs/engine-compare/toc-lite.png" alt="組み込みエンジンの目次。章の下に話が字下げされた階層表示" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="assets/narou-rs/engine-compare/toc-java.png" alt="AozoraEpub3-JDK21 の目次。章の下に話が字下げされ、行頭に黒丸が付く階層表示" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 <tr>
-<td><strong>章の中扉</strong></td>
-<td><img src="assets/narou-rs/engine-compare/chapter-lite.png" alt="組み込みエンジンの章の中扉。ページ左上に小さく柱の書名、ページ上部の中央に細い枠で囲んだ章題が表示される" width="480"/></td>
-<td><img src="assets/narou-rs/engine-compare/chapter-java.png" alt="AozoraEpub3-JDK21 の章の中扉。柱は無く、ページ上部の中央に章題だけが表示される" width="480"/></td>
+<td style="vertical-align: top;"><strong>章の中扉</strong></td>
+<td><img src="assets/narou-rs/engine-compare/chapter-lite.png" alt="組み込みエンジンの章の中扉。ページ左上に小さく柱の書名、ページ上部の中央に細い枠で囲んだ章題が表示される" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="assets/narou-rs/engine-compare/chapter-java.png" alt="AozoraEpub3-JDK21 の章の中扉。柱は無く、ページ上部の中央に章題だけが表示される" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 <tr>
-<td><strong>話の本文</strong><br/>見出しとルビ</td>
-<td><img src="assets/narou-rs/engine-compare/episode-lite.png" alt="組み込みエンジンの本文ページ。太字の話の見出しに続いて、ルビ付きの縦書き本文" width="480"/></td>
-<td><img src="assets/narou-rs/engine-compare/episode-java.png" alt="AozoraEpub3-JDK21 の本文ページ。通常の太さの話の見出しに続いて、ルビ付きの縦書き本文" width="480"/></td>
+<td style="vertical-align: top;"><strong>話の本文</strong><br/>見出しとルビ</td>
+<td><img src="assets/narou-rs/engine-compare/episode-lite.png" alt="組み込みエンジンの本文ページ。太字の話の見出しに続いて、ルビ付きの縦書き本文" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="assets/narou-rs/engine-compare/episode-java.png" alt="AozoraEpub3-JDK21 の本文ページ。通常の太さの話の見出しに続いて、ルビ付きの縦書き本文" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 </tbody>
 </table>
@@ -139,6 +140,7 @@ AozoraEpub3（hmdev 氏の原作と、そこから派生した改造版 AozoraEp
 | 目次 | 章の下に話を字下げした階層表示 | 行頭に黒丸が付き、行の間が広い。章の下に話を字下げする階層表示は同じ |
 | 章の中扉 | 柱（書名）をページ左上に小さく、章題を細い枠で囲んでページ上部の中央に表示 | 柱は出さず、章題だけをページ上部の中央に表示（枠なし） |
 | 話の本文 | 見出しが太字 | 見出しは通常の太さ。本文の組み方・ルビは同じ |
+{: style="table-layout: fixed; width: 100%;"}
 
 ---
 

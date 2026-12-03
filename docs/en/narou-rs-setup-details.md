@@ -50,6 +50,7 @@ Starting with v0.4.0, each narou.rs version is distributed as two different zips
 | Java | Required | **Not required** |
 | Downloading AozoraEpub3 | Required | **Not required** |
 | License | BSD-2-Clause | GPL-3.0 |
+{: style="overflow-wrap: anywhere;"}
 
 ### Which Engine Is Used
 
@@ -100,30 +101,30 @@ We converted the same text with both engines and displayed the same pages side b
 
 Rendering depends on the EPUB reader, so your reader may display things differently.
 
-<table>
+<table style="table-layout: fixed; width: 100%;">
 <thead>
-<tr><th style="width: 16%;">Page</th><th>Built-in engine (GPL edition)</th><th>AozoraEpub3-JDK21</th></tr>
+<tr><th style="width: 18%;">Page</th><th>Built-in engine (GPL edition)</th><th>AozoraEpub3-JDK21</th></tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Title page</strong><br/>Title and author</td>
-<td><img src="../assets/narou-rs/engine-compare/title-lite.png" alt="Built-in engine title page: left-aligned horizontal title, with a rule and the author name below" width="480"/></td>
-<td><img src="../assets/narou-rs/engine-compare/title-java.png" alt="AozoraEpub3-JDK21 title page: title and author name centered horizontally, spaced apart vertically" width="480"/></td>
+<td style="vertical-align: top;"><strong>Title page</strong><br/>Title and author</td>
+<td><img src="../assets/narou-rs/engine-compare/title-lite.png" alt="Built-in engine title page: left-aligned horizontal title, with a rule and the author name below" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="../assets/narou-rs/engine-compare/title-java.png" alt="AozoraEpub3-JDK21 title page: title and author name centered horizontally, spaced apart vertically" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 <tr>
-<td><strong>Table of contents</strong></td>
-<td><img src="../assets/narou-rs/engine-compare/toc-lite.png" alt="Built-in engine table of contents: episodes indented under their chapter" width="480"/></td>
-<td><img src="../assets/narou-rs/engine-compare/toc-java.png" alt="AozoraEpub3-JDK21 table of contents: episodes indented under their chapter, each line with a bullet" width="480"/></td>
+<td style="vertical-align: top;"><strong>Table of contents</strong></td>
+<td><img src="../assets/narou-rs/engine-compare/toc-lite.png" alt="Built-in engine table of contents: episodes indented under their chapter" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="../assets/narou-rs/engine-compare/toc-java.png" alt="AozoraEpub3-JDK21 table of contents: episodes indented under their chapter, each line with a bullet" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 <tr>
-<td><strong>Chapter title page</strong></td>
-<td><img src="../assets/narou-rs/engine-compare/chapter-lite.png" alt="Built-in engine chapter title page: a small running head (title) at the top left, and the chapter title in a thin box near the top center" width="480"/></td>
-<td><img src="../assets/narou-rs/engine-compare/chapter-java.png" alt="AozoraEpub3-JDK21 chapter title page: no running head, only the chapter title near the top center" width="480"/></td>
+<td style="vertical-align: top;"><strong>Chapter title page</strong></td>
+<td><img src="../assets/narou-rs/engine-compare/chapter-lite.png" alt="Built-in engine chapter title page: a small running head (title) at the top left, and the chapter title in a thin box near the top center" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="../assets/narou-rs/engine-compare/chapter-java.png" alt="AozoraEpub3-JDK21 chapter title page: no running head, only the chapter title near the top center" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 <tr>
-<td><strong>Episode text</strong><br/>Heading and ruby</td>
-<td><img src="../assets/narou-rs/engine-compare/episode-lite.png" alt="Built-in engine body page: a bold episode heading followed by vertical text with ruby" width="480"/></td>
-<td><img src="../assets/narou-rs/engine-compare/episode-java.png" alt="AozoraEpub3-JDK21 body page: a regular-weight episode heading followed by vertical text with ruby" width="480"/></td>
+<td style="vertical-align: top;"><strong>Episode text</strong><br/>Heading and ruby</td>
+<td><img src="../assets/narou-rs/engine-compare/episode-lite.png" alt="Built-in engine body page: a bold episode heading followed by vertical text with ruby" width="480" style="width: 100%; height: auto;"/></td>
+<td><img src="../assets/narou-rs/engine-compare/episode-java.png" alt="AozoraEpub3-JDK21 body page: a regular-weight episode heading followed by vertical text with ruby" width="480" style="width: 100%; height: auto;"/></td>
 </tr>
 </tbody>
 </table>
@@ -136,6 +137,7 @@ The differences seen in this setup:
 | Table of contents | Episodes indented under chapters | A bullet on each line and wider line spacing. Episodes are indented under chapters, as on the left |
 | Chapter title page | Small running head (title) at the top left, chapter title in a thin box near the top center | No running head; only the chapter title near the top center, without a box |
 | Episode text | Bold heading | Regular-weight heading. Body typesetting and ruby are the same |
+{: style="table-layout: fixed; width: 100%;"}
 
 ---
 
