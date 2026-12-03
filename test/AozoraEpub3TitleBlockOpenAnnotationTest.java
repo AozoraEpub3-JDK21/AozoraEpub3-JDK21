@@ -333,4 +333,11 @@ public class AozoraEpub3TitleBlockOpenAnnotationTest {
 		AozoraEpub3Converter.trackOpenTags("</div></div>", open);
 		assertTrue(open.isEmpty());
 	}
+
+	/** 表題の前に抑止される行（中央寄せの中の柱だけの行）があっても、表題の前の行の書き戻しが止まらない（internal #83: 行を進めずに飛ばして回り続けた） */
+	@Test(timeout = 60000)
+	public void anIgnoredLineBeforeTheTitleDoesNotHangTheReplay() throws Exception {
+		String body = String.join("", convert("［＃ページの左右中央］\n［＃ここから柱］作品名［＃ここで柱終わり］\n作品名\n著者名\n\n本文一\n", "TitlePage=1\n").values());
+		assertTrue(body + "\n" + log, body.contains("本文一"));
+	}
 }
