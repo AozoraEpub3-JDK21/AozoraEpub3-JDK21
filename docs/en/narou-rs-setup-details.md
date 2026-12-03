@@ -220,6 +220,8 @@ Do **not** create the novel folder **inside** the narou.rs folder (`C:\Tools\nar
 
 The Web UI address has the form `http://localhost:(port number)/`. **The port number is chosen automatically on the first launch and reused from then on**. The Web UI only runs on your own PC (localhost) and is not exposed externally.
 
+To open it, though, use the address PowerShell prints after `ブラウザで開く URL:` ("URL to open in the browser") when `web` starts. It has the form `http://localhost:(port number)/?narou_ui_token=(letters and digits)`, and the browser that opens automatically uses it too. If you open it without `?narou_ui_token=`, or from an old bookmark without it, the page shows a red banner "UI token required" and the novel list stays empty (checked with narou.rs v0.6.15). Even the address with the token sometimes stopped working after the browser was restarted. If that happens, press `Ctrl+C` in PowerShell and run `web` again; it prints a new address.
+
 ---
 
 <a id="path"></a>
