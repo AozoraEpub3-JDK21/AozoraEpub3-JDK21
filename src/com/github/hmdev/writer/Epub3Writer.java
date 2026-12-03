@@ -800,8 +800,9 @@ public class Epub3Writer
 		//出力先ePubのZipストリーム生成
 		//出力先を直接開かない。同じフォルダの一時ファイルに書き、完走したら置き換える（internal #84）。
 		//直接開くと、上書きの変換を中止したり失敗したりしたときに、前からあった EPUB まで消えた。
-		//一時ファイルの名前は .epub で終わらせない（HeadlessWebConversion と同じ。本棚や一覧に並ばないように）
-		partFile = File.createTempFile("." + epubFile.getName() + ".", ".tmp", epubFile.getAbsoluteFile().getParentFile());
+		//一時ファイルの名前は .epub で終わらせない（本棚や一覧に並ばないように）。本の名前も入れない:
+		//名前を 255 バイトに切った本（internal #16、ext4 など）に足すと上限を超え、長い題の本が作れなくなった（PR のレビュー）
+		partFile = File.createTempFile(".aozoraepub3-", ".tmp", epubFile.getAbsoluteFile().getParentFile());
 		zos = new ZipArchiveOutputStream(new BufferedOutputStream(Files.newOutputStream(partFile.toPath())));
 		outputOpened = true;
 		//mimetypeは非圧縮
@@ -1436,8 +1437,10 @@ public class Epub3Writer
 						Files.move(partFile.toPath(), epubFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 					}
 				} catch (Exception e) {
-					//置き換えられない（Windows で本が開かれているなど）。前の本はそのまま
-					writeError = e;
+					//置き換えられない（Windows で本が開かれているなど）。前の本はそのまま。理由と、前の本が残ったことを言う
+					//（例外の文だけだと「一時ファイル -> 本」のパスしか出なかった）
+					writeError = new IOException("EPUB を置き換えられませんでした（ほかのアプリで開かれていませんか）。前のファイルはそのままです : "
+						+ epubFile.getPath() + " (" + e + ")", e);
 				}
 			}
 			if (partFile != null && partFile.exists()) {
@@ -1445,8 +1448,10 @@ public class Epub3Writer
 				try {
 					Files.deleteIfExists(partFile.toPath());
 					if (outputOpened && !completed) {
+						//消したのは書きかけだけ。同じ名前の前の本があれば、それは残っている
 						LogAppender.println((this.canceled ? "中止したため出力途中のファイルを削除しました : "
-							: "出力途中のファイルを削除しました : ")+epubFile.getPath());
+							: "出力途中のファイルを削除しました : ")+epubFile.getPath()
+							+ (epubFile.exists() ? "（前のファイルはそのままです）" : ""));
 					}
 				} catch (Exception e) {
 					logger.warn("出力途中ファイルの削除に失敗: {}", partFile, e);
