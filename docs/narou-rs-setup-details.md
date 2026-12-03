@@ -36,7 +36,7 @@ description: narou.rs 導入ガイドの補足資料。GPL 版と通常版の違
 
 > ⚠️ **注記**
 > - 本記事は [narou.rs](https://github.com/Rumia-Channel/narou.rs) の公式マニュアルではありません。不明な点は **[narou.rs の README](https://github.com/Rumia-Channel/narou.rs) や [Issues](https://github.com/Rumia-Channel/narou.rs/issues)** の最新情報を優先してください。
-> - 検証環境: Windows 11（日本語）、narou.rs v0.3.4（手順・画面）/ v0.4.4（2 種類の配布版の動作確認・出力比較）/ v0.6.3（見た目の比較）、AozoraEpub3 v1.4.0-jdk21（手順・画面）/ v1.6.1-jdk21（出力比較）/ v1.8.2-jdk21（見た目の比較）、Thorium Reader 3.5.1（見た目の比較）
+> - 検証環境: Windows 11（日本語）、narou.rs v0.6.15（手順・画面）/ v0.4.4（2 種類の配布版の動作確認・出力比較）/ v0.6.3（見た目の比較）、AozoraEpub3 v1.8.2-jdk21（手順・画面・見た目の比較）/ v1.6.1-jdk21（出力比較）、Thorium Reader 3.5.1（見た目の比較）
 
 ---
 
@@ -148,6 +148,8 @@ AozoraEpub3（hmdev 氏の原作と、そこから派生した改造版 AozoraEp
 
 narou.rs は初期化（`init -p`）の際に、AozoraEpub3 の構成ファイル（`chuki_tag.txt`）を書き換えます。ほかの用途で使っている AozoraEpub3 を登録すると、そちらの変換結果にも影響します。そのため、narou.rs 用には別のフォルダに展開した AozoraEpub3 を使ってください（narou.rs 自身も専用インストールを推奨しています）。
 
+**登録した AozoraEpub3 の場所は、PC のユーザーごとの共通設定（「グローバル設定」）に保存されます。** `init -p` は `%USERPROFILE%\.narousetting\global_setting.yaml` の `aozoraepub3dir` を書き換えます（narou.rs v0.6.15 で確認）。この設定は narou.rb やほかのフォルダの narou.rs も使うので、すでにそれらを使っている場合は、そちらも新しく登録した AozoraEpub3 で変換するようになります。元に戻すには、`global_setting.yaml` の `aozoraepub3dir` を元のフォルダに書き直します（narou.rb なら、その小説管理フォルダで `narou init -p "元のフォルダ"` を実行しても戻せます）。書き直す前に `global_setting.yaml` を別の場所へコピーしておくと安心です。
+
 ---
 
 <a id="folder-layout"></a>
@@ -159,9 +161,10 @@ zip を展開した後の構成は次のとおりです（通常版・GPL 版と
 ```text
 C:\Tools\narou\
   narou_rs.exe
-  narou_rs_updater.exe.new
+  narou_rs_updater.exe.new   （初めて起動すると narou_rs_updater.exe に名前が変わります）
   narou_rs_backup.exe
   narou_rs_login.exe
+  narou_rs_mcp.exe
   webnovel\
   preset\
   commitversion
@@ -185,7 +188,7 @@ C:\Tools\narou\
 ```text
 .narou/ を作成しました
 小説データ/ を作成しました
-webnovel/ を作成しました (6 files)
+webnovel/ を作成しました (9 files)
 AozoraEpub3の設定を行います
 !!!WARNING!!!
 AozoraEpub3の構成ファイルを書き換えます。narouコマンド用に別途新規インストールしておくことをオススメします
@@ -220,6 +223,8 @@ AozoraEpub3 の構成ファイルを書き換えました
 
 Web UI のアドレスは `http://localhost:（ポート番号）/` の形式です。**ポート番号は初回起動時に自動で決まり、次回以降も同じ番号が使われます**。Web UI は自分の PC（localhost）でだけ動作し、外部には公開されません。
 
+ただし、開くときは `web` を起動したときに PowerShell に表示される「**ブラウザで開く URL**」を使います。`http://localhost:（ポート番号）/?narou_ui_token=（英数字）` の形で、自動で開くブラウザもこのアドレスを開きます。`?narou_ui_token=` の無いアドレスや古いブックマークから開くと、赤い帯で「UI token required」と表示され、小説リストも空のままです（narou.rs v0.6.15 で確認）。`?narou_ui_token=` 付きの同じアドレスでも、ブラウザを開き直すと使えなくなることがありました。そのときは PowerShell で `Ctrl+C` を押して止め、もう一度 `web` を実行すると、新しいアドレスが表示されます。
+
 ---
 
 <a id="path"></a>
@@ -243,4 +248,4 @@ $narouPath = "C:\Tools\narou"
 
 <p><a href="narou-rs-setup.html">← narou.rs 導入ガイドに戻る</a></p>
 
-<div style="text-align: right;"><small>情報更新日: 2026-09-27 | 本記事は narou.rs 公式ドキュメントではありません</small></div>
+<div style="text-align: right;"><small>情報更新日: 2026-12-03 | 本記事は narou.rs 公式ドキュメントではありません</small></div>

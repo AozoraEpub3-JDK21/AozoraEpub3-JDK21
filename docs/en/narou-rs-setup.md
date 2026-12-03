@@ -116,7 +116,7 @@ If a version number (`21` or later) is displayed, you are good to go. If you get
    - On an ARM-based Windows PC, pick the one named `win_arm64` instead.
 2. Right-click the zip → "Extract All". It contains a `narou/` folder — place it so that it ends up at `C:\Tools\narou`. **Do not move or delete the files inside it** ([folder layout](narou-rs-setup-details.html#folder-layout)).
 
-> ✅ **Checkpoint**: typing `C:\Tools\narou\narou_rs.exe version` in PowerShell prints a version number (for example `0.4.4`)
+> ✅ **Checkpoint**: typing `C:\Tools\narou\narou_rs.exe version` in PowerShell prints a version number (for example `0.6.15`; on the first run only, a line starting `[updater promote]` may come before it)
 > (if you get "`VCRUNTIME140.dll` was not found" → [Troubleshooting](#troubleshooting))
 
 ---
@@ -141,6 +141,8 @@ C:\Tools\narou\narou_rs.exe init
 
 Along the way it prints `!!!WARNING!!!`; you can just continue ([details](narou-rs-setup-details.html#init)).
 
+> ⚠️ **If you already use narou.rb, or narou.rs in another folder**: the path to the AozoraEpub3 registered with `init -p` is saved in a per-user setting shared by all of them (`%USERPROFILE%\.narousetting\global_setting.yaml`), so they will convert with the new AozoraEpub3 too. See [Details](narou-rs-setup-details.html#dedicated-folder) for how to switch back.
+
 > ✅ **Checkpoint**: it ends with `初期化が完了しました！` ("initialization complete")
 
 ---
@@ -161,6 +163,7 @@ Your browser opens automatically and shows the narou.rs screen ([about the addre
 
 - **Do not close the black window (PowerShell)**. Closing it also shuts down the Web UI (press `Ctrl+C` in PowerShell when you do want to stop it).
 - If the **Windows Firewall permission dialog** appears on first launch, click "Allow access".
+- To reopen the Web UI after closing the tab, open the address PowerShell printed after `ブラウザで開く URL:` ("URL to open in the browser"; it ends in `?narou_ui_token=…`). Opening just `http://localhost:(port number)/` shows "UI token required" and does not work. If even that address stops working, press `Ctrl+C` and run `C:\Tools\narou\narou_rs.exe web` again ([details](narou-rs-setup-details.html#port)).
 - On the first run you may see a "new features tour". It is fine to dismiss it.
 
 > ✅ **Checkpoint**: the "Narou.rs WEB UI" screen is displayed in your browser
@@ -198,7 +201,7 @@ Everything from downloading to EPUB conversion runs automatically. When it finis
 
 ![A row for a registered novel in the novel list, with the save-location folder button highlighted in a red box](../assets/narou-rs/06-novel-list.png)
 
-The EPUB is stored under `C:\Tools\narou-novels\小説データ\(site name)\(title)\`. From there, just send it to your reader of choice (a smartphone app, a Kindle, and so on).
+The EPUB is stored under `C:\Tools\narou-novels\小説データ\(site name)\(work ID) (title)\` (for Syosetu, a name like `n1234ab title`; long titles are cut short). From there, just send it to your reader of choice (a smartphone app, a Kindle, and so on).
 
 > **Point**: To pull in newly published chapters of an ongoing series, just press the "**Update**" button. It fetches the new episodes and rebuilds the EPUB.
 
@@ -232,4 +235,4 @@ The EPUB is stored under `C:\Tools\narou-novels\小説データ\(site name)\(tit
 
 ---
 
-<div style="text-align: right;"><small>Last updated: 2026-09-27 | This guide is not official narou.rs documentation. | See <a href="narou-rs-setup-details.html">Details</a> for the tested environment</small></div>
+<div style="text-align: right;"><small>Last updated: 2026-12-03 | This guide is not official narou.rs documentation. | See <a href="narou-rs-setup-details.html">Details</a> for the tested environment</small></div>

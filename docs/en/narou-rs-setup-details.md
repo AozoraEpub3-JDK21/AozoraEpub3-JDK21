@@ -33,7 +33,7 @@ This page is a companion to the **[narou.rs Setup Guide](narou-rs-setup.html)**.
 
 > ⚠️ **Notice**
 > - This article is **not** an official [narou.rs](https://github.com/Rumia-Channel/narou.rs) manual. For anything unclear, prefer the latest information in the **[narou.rs README](https://github.com/Rumia-Channel/narou.rs) and [Issues](https://github.com/Rumia-Channel/narou.rs/issues)**.
-> - Tested environment: Windows 11 (Japanese), narou.rs v0.3.4 (steps and screenshots) / v0.4.4 (behavior of the two editions, output comparison) / v0.6.3 (rendering comparison), AozoraEpub3 v1.4.0-jdk21 (steps and screenshots) / v1.6.1-jdk21 (output comparison) / v1.8.2-jdk21 (rendering comparison), Thorium Reader 3.5.1 (rendering comparison)
+> - Tested environment: Windows 11 (Japanese), narou.rs v0.6.15 (steps and screenshots) / v0.4.4 (behavior of the two editions, output comparison) / v0.6.3 (rendering comparison), AozoraEpub3 v1.8.2-jdk21 (steps, screenshots and rendering comparison) / v1.6.1-jdk21 (output comparison), Thorium Reader 3.5.1 (rendering comparison)
 
 ---
 
@@ -145,6 +145,8 @@ The differences seen in this setup:
 
 During initialization (`init -p`), narou.rs rewrites one of AozoraEpub3's configuration files (`chuki_tag.txt`). If you register a copy of AozoraEpub3 that you also use for other purposes, its other conversions are affected as well. So use a separate copy of AozoraEpub3 extracted into its own folder just for narou.rs (narou.rs itself recommends this).
 
+**Where the registered AozoraEpub3 lives is saved in a per-user setting.** `init -p` rewrites `aozoraepub3dir` in `%USERPROFILE%\.narousetting\global_setting.yaml` (checked with narou.rs v0.6.15). narou.rb and narou.rs in other folders use the same setting, so if you already use them, they too will convert with the newly registered AozoraEpub3. To switch back, set `aozoraepub3dir` in `global_setting.yaml` back to the old folder (with narou.rb, running `narou init -p "old folder"` in its novel folder also does it). Copying `global_setting.yaml` before you edit it is a good idea.
+
 ---
 
 <a id="folder-layout"></a>
@@ -156,9 +158,10 @@ After extracting the zip, the folder looks like this (the same for both editions
 ```text
 C:\Tools\narou\
   narou_rs.exe
-  narou_rs_updater.exe.new
+  narou_rs_updater.exe.new   (renamed to narou_rs_updater.exe on the first launch)
   narou_rs_backup.exe
   narou_rs_login.exe
+  narou_rs_mcp.exe
   webnovel\
   preset\
   commitversion
@@ -182,7 +185,7 @@ On success, `init -p` prints something like this (narou.rs prints its messages i
 ```text
 .narou/ を作成しました
 小説データ/ を作成しました
-webnovel/ を作成しました (6 files)
+webnovel/ を作成しました (9 files)
 AozoraEpub3の設定を行います
 !!!WARNING!!!
 AozoraEpub3の構成ファイルを書き換えます。narouコマンド用に別途新規インストールしておくことをオススメします
@@ -217,6 +220,8 @@ Do **not** create the novel folder **inside** the narou.rs folder (`C:\Tools\nar
 
 The Web UI address has the form `http://localhost:(port number)/`. **The port number is chosen automatically on the first launch and reused from then on**. The Web UI only runs on your own PC (localhost) and is not exposed externally.
 
+To open it, though, use the address PowerShell prints after `ブラウザで開く URL:` ("URL to open in the browser") when `web` starts. It has the form `http://localhost:(port number)/?narou_ui_token=(letters and digits)`, and the browser that opens automatically uses it too. If you open it without `?narou_ui_token=`, or from an old bookmark without it, the page shows a red banner "UI token required" and the novel list stays empty (checked with narou.rs v0.6.15). Even the address with the token sometimes stopped working after the browser was restarted. If that happens, press `Ctrl+C` in PowerShell and run `web` again; it prints a new address.
+
 ---
 
 <a id="path"></a>
@@ -240,4 +245,4 @@ To undo it: press the Start button → type "environment variables" → open "Ed
 
 <p><a href="narou-rs-setup.html">← Back to the narou.rs Setup Guide</a></p>
 
-<div style="text-align: right;"><small>Last updated: 2026-09-27 | This guide is not official narou.rs documentation.</small></div>
+<div style="text-align: right;"><small>Last updated: 2026-12-03 | This guide is not official narou.rs documentation.</small></div>

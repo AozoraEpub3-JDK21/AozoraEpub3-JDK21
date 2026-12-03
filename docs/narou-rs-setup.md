@@ -119,7 +119,7 @@ java -version
    - ARM 版 Windows の PC では、名前が `win_arm64` のものを選びます。
 2. zip を右クリック →「すべて展開」します。展開すると `narou` フォルダができるので、`C:\Tools\narou` となるように移動します。中のファイルは**移動・削除しないでください**（[フォルダ構成](narou-rs-setup-details.html#folder-layout)）。
 
-> ✅ **ここまでの確認**: PowerShell で `C:\Tools\narou\narou_rs.exe version` と入力すると、バージョン番号（例: `0.4.4`）が表示される
+> ✅ **ここまでの確認**: PowerShell で `C:\Tools\narou\narou_rs.exe version` と入力すると、バージョン番号（例: `0.6.15`）が表示される（初回だけ、その前に `[updater promote] …` という行が出ることがあります）
 > （「`VCRUNTIME140.dll` が見つかりません」と表示されたら → [困ったときは](#困ったときは)）
 
 ---
@@ -144,6 +144,8 @@ C:\Tools\narou\narou_rs.exe init
 
 途中で「!!!WARNING!!!」と表示されますが、そのまま進めて構いません（[詳細](narou-rs-setup-details.html#init)）。
 
+> ⚠️ **narou.rb や、別のフォルダの narou.rs をすでに使っている場合**: `init -p` で登録した AozoraEpub3 の場所は、PC のユーザーごとの共通設定（「グローバル設定」、`%USERPROFILE%\.narousetting\global_setting.yaml`）に保存されます。narou.rb やほかのフォルダの narou.rs も同じ設定を使うので、それらも新しい AozoraEpub3 で変換するようになります。元に戻す方法は[補足](narou-rs-setup-details.html#dedicated-folder)を見てください。
+
 > ✅ **ここまでの確認**: 最後に「初期化が完了しました！」と表示される
 
 ---
@@ -162,6 +164,7 @@ C:\Tools\narou\narou_rs.exe web
 
 - **Web UI を使っている間は、PowerShell の画面を閉じないでください**（閉じると Web UI も終了します）。終了するときは PowerShell で `Ctrl+C` を押します。
 - 初回起動時に **Windows ファイアウォールの許可ダイアログ**が表示されたら、「アクセスを許可する」を押してください。
+- タブを閉じた後でもう一度開くときは、PowerShell に表示された「**ブラウザで開く URL**」（`?narou_ui_token=` の付いたアドレス）を開いてください。`http://localhost:（ポート番号）/` だけを開くと「UI token required」と表示され、使えません。その URL でも開けないときは、`Ctrl+C` で止めてから `C:\Tools\narou\narou_rs.exe web` をもう一度実行します（[詳細](narou-rs-setup-details.html#port)）。
 - 初回は「新機能ツアー」が表示されることがあります。「✓ 確認した」で閉じて構いません。
 
 > ✅ **ここまでの確認**: ブラウザに「Narou.rs WEB UI」の画面が表示される
@@ -199,7 +202,7 @@ Kindle など特定の端末で読む場合はその端末名を選んでも構�
 
 ![小説リストに登録された作品の行。保存先のフォルダボタンを赤枠で強調](assets/narou-rs/06-novel-list.png)
 
-EPUB の保存先は `C:\Tools\narou-novels\小説データ\（サイト名）\（作品名）\` です。この `.epub` ファイルをお使いのリーダー（スマートフォンのアプリや Kindle など）に転送すれば読めます。
+EPUB の保存先は `C:\Tools\narou-novels\小説データ\（サイト名）\（作品の番号） （作品名）\` です（小説家になろうなら `n1234ab 作品名` のような名前。長い作品名は途中で切られます）。この `.epub` ファイルをお使いのリーダー（スマートフォンのアプリや Kindle など）に転送すれば読めます。
 
 > **Point**: 連載の続きが公開されたら、「**Update**」ボタンを押してください。新しい話を取得して EPUB を作り直します。
 
@@ -233,4 +236,4 @@ EPUB の保存先は `C:\Tools\narou-novels\小説データ\（サイト名）\�
 
 ---
 
-<div style="text-align: right;"><small>情報更新日: 2026-09-27 | 本記事は narou.rs 公式ドキュメントではありません | 検証環境は<a href="narou-rs-setup-details.html">補足</a>を参照</small></div>
+<div style="text-align: right;"><small>情報更新日: 2026-12-03 | 本記事は narou.rs 公式ドキュメントではありません | 検証環境は<a href="narou-rs-setup-details.html">補足</a>を参照</small></div>
