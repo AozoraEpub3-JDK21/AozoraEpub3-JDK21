@@ -769,7 +769,8 @@ public class Epub3Writer
 		//著者読み &<>はエスケープ
 		if (bookInfo.creatorAs != null) velocityContext.put("creatorAs", CharUtils.escapeHtml(bookInfo.creatorAs));
 		//刊行者情報
-		if (bookInfo.publisher != null) velocityContext.put("publisher", bookInfo.publisher);
+		//表題・著者と同じく逃がす（そのままだと「A&B」で OPF が XML として読めなくなった: internal #85）
+		if (bookInfo.publisher != null) velocityContext.put("publisher", CharUtils.escapeHtml(bookInfo.publisher));
 		
 		//書籍情報
 		velocityContext.put("bookInfo", bookInfo);
