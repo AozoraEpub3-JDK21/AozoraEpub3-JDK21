@@ -727,6 +727,8 @@ public class Epub3Writer
 		boolean completed = false;
 		//出力ファイルを開いたか。開く前に失敗した場合、既存の EPUB を消してはいけない
 		boolean outputOpened = false;
+		//書いている一時ファイル（完走したら epubFile へ置き換える）
+		File partFile = null;
 		//外側の try は「キャンセルによる早期 return でも後始末を通す」ため
 		try {
 		try {
@@ -796,7 +798,12 @@ public class Epub3Writer
 		velocityContext.put("gothicUseBold", this.gothicUseBold);
 		
 		//出力先ePubのZipストリーム生成
-		zos = new ZipArchiveOutputStream(new BufferedOutputStream(Files.newOutputStream(epubFile.toPath())));
+		//出力先を直接開かない。同じフォルダの一時ファイルに書き、完走したら置き換える（internal #84）。
+		//直接開くと、上書きの変換を中止したり失敗したりしたときに、前からあった EPUB まで消えた。
+		//一時ファイルの名前は .epub で終わらせない（本棚や一覧に並ばないように）。本の名前も入れない:
+		//名前を 255 バイトに切った本（internal #16、ext4 など）に足すと上限を超え、長い題の本が作れなくなった（PR のレビュー）
+		partFile = File.createTempFile(".aozoraepub3-", ".tmp", epubFile.getAbsoluteFile().getParentFile());
+		zos = new ZipArchiveOutputStream(new BufferedOutputStream(Files.newOutputStream(partFile.toPath())));
 		outputOpened = true;
 		//mimetypeは非圧縮
 		//STOREDで格納しCRCとsizeを指定する必要がある
@@ -1413,14 +1420,41 @@ public class Epub3Writer
 			//キャンセルは本文出力途中の return で抜けるため、外側 finally に置く必要がある
 			//outputOpened で「今回の実行が作ったファイル」に限定し、
 			//出力先を開く前に失敗したケースで既存の EPUB を消さないようにする
-			if (outputOpened && !completed) {
+			if (partFile != null && completed && writeError == null) {
+				//完走したら置き換える。前の本の権限を引き継ぐ（一時ファイルの既定の権限にしない。HeadlessWebConversion と同じ）
 				try {
-					if (Files.deleteIfExists(epubFile.toPath())) {
-						LogAppender.println((this.canceled ? "中止したため出力途中のファイルを削除しました : "
-							: "出力途中のファイルを削除しました : ")+epubFile.getPath());
+					if (epubFile.exists()) {
+						try {
+							Files.setPosixFilePermissions(partFile.toPath(), Files.getPosixFilePermissions(epubFile.toPath()));
+						} catch (UnsupportedOperationException | IOException e) {
+							/* 意図的: POSIX でない（Windows）なら何もしない */
+						}
+					}
+					try {
+						Files.move(partFile.toPath(), epubFile.toPath(),
+							java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+					} catch (java.nio.file.AtomicMoveNotSupportedException e) {
+						Files.move(partFile.toPath(), epubFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 					}
 				} catch (Exception e) {
-					logger.warn("出力途中ファイルの削除に失敗: {}", epubFile, e);
+					//置き換えられない（Windows で本が開かれているなど）。前の本はそのまま。理由と、前の本が残ったことを言う
+					//（例外の文だけだと「一時ファイル -> 本」のパスしか出なかった）
+					writeError = new IOException("EPUB を置き換えられませんでした（ほかのアプリで開かれていませんか）。前のファイルはそのままです : "
+						+ epubFile.getPath() + " (" + e + ")", e);
+				}
+			}
+			if (partFile != null && partFile.exists()) {
+				//未完走・置き換えの失敗: 書きかけを残さない。前からある EPUB には触らない
+				try {
+					Files.deleteIfExists(partFile.toPath());
+					if (outputOpened && !completed) {
+						//消したのは書きかけだけ。同じ名前の前の本があれば、それは残っている
+						LogAppender.println((this.canceled ? "中止したため出力途中のファイルを削除しました : "
+							: "出力途中のファイルを削除しました : ")+epubFile.getPath()
+							+ (epubFile.exists() ? "（前のファイルはそのままです）" : ""));
+					}
+				} catch (Exception e) {
+					logger.warn("出力途中ファイルの削除に失敗: {}", partFile, e);
 				}
 			}
 		}
