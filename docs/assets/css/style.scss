@@ -1,0 +1,19 @@
+---
+---
+
+@import "{{ site.theme }}";
+
+/* The theme pads and borders every image, so a width: 100% image overflowed its column. */
+img {
+  box-sizing: border-box;
+}
+
+/* On phones and tablets, let a wide table scroll inside itself instead of widening the page.
+   Tables that set table-layout lay themselves out to the page width and are left alone. */
+@media screen and (max-width: 992px) {
+  table:not([style*="table-layout"]) {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+}
