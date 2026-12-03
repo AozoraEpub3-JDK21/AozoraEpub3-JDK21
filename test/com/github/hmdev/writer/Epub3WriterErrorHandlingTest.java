@@ -1,5 +1,7 @@
 package com.github.hmdev.writer;
 
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -98,6 +100,44 @@ public class Epub3WriterErrorHandlingTest {
 		write(writer, src, epub);
 		assertTrue("入力ストリームが閉じられていない", src.closed);
 		assertFalse("キャンセル時に出力途中の EPUB が残っている", epub.exists());
+	}
+
+	/** 前からある EPUB は、失敗しても中止しても元のまま残り、書きかけも残さない（internal #84: 出力先を直接開いて、未完走で消していた） */
+	@Test
+	public void keepsTheExistingEpubOnFailureAndCancel() throws Exception {
+		byte[] old = "前の本".getBytes(StandardCharsets.UTF_8);
+		File failed = tempFolder.newFolder();
+		File epub = new File(failed, "book.epub");
+		Files.write(epub.toPath(), old);
+		try (BufferedReader src = Files.newBufferedReader(txt, StandardCharsets.UTF_8)) {
+			assertThrows(IOException.class, () -> write(newWriter(new FailingWriter(templatePath, velocityEngine)), src, epub));
+		}
+		assertArrayEquals("失敗で前の本が変わった", old, Files.readAllBytes(epub.toPath()));
+		assertEquals("書きかけが残った", 1, failed.list().length);
+
+		File canceled = tempFolder.newFolder();
+		File epub2 = new File(canceled, "book.epub");
+		Files.write(epub2.toPath(), old);
+		try (BufferedReader src = Files.newBufferedReader(txt, StandardCharsets.UTF_8)) {
+			write(newWriter(new CancelingWriter(templatePath, velocityEngine)), src, epub2);
+		}
+		assertArrayEquals("中止で前の本が変わった", old, Files.readAllBytes(epub2.toPath()));
+		assertEquals("書きかけが残った", 1, canceled.list().length);
+	}
+
+	/** 前からある EPUB は、完走すれば新しい本に置き換わり、書きかけは残らない */
+	@Test
+	public void replacesTheExistingEpubOnSuccess() throws Exception {
+		File dir = tempFolder.newFolder();
+		File epub = new File(dir, "book.epub");
+		Files.write(epub.toPath(), "前の本".getBytes(StandardCharsets.UTF_8));
+		try (BufferedReader src = Files.newBufferedReader(txt, StandardCharsets.UTF_8)) {
+			write(newWriter(new Epub3Writer(templatePath, velocityEngine)), src, epub);
+		}
+		try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(epub)) {
+			assertTrue("新しい本になっていない", zip.getEntry("mimetype") != null);
+		}
+		assertEquals("書きかけが残った", 1, dir.list().length);
 	}
 
 	/** 正常時は EPUB が残り、入力も閉じられる（上記 3 件が誤検知でないことの確認） */
