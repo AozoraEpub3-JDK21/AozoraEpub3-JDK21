@@ -1506,8 +1506,8 @@ public class AozoraEpub3Converter
 						this.inJisage = -1;
 						int i = 0;
 						while (this.lineNum < lineNumBak) {
-							//出力しない行を飛ばす
-							if (bookInfo.isIgnoreLine(lineNum)) continue;
+							//出力しない行を飛ばす（バッファも行番号と同じだけ進める。進めないと同じ行で回り続けた: internal #83）
+							if (bookInfo.isIgnoreLine(this.lineNum)) { this.lineNum++; i++; continue; }
 							if (this.lineNum <= lastZeroTagLevelLineNum)
 								convertTextLineToEpub3(orgOut, preTitleBuf.get(i++), this.lineNum, false, false);
 							else
