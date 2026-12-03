@@ -163,7 +163,6 @@ Your browser opens automatically and shows the narou.rs screen ([about the addre
 
 - **Do not close the black window (PowerShell)**. Closing it also shuts down the Web UI (press `Ctrl+C` in PowerShell when you do want to stop it).
 - If the **Windows Firewall permission dialog** appears on first launch, click "Allow access".
-- To reopen the Web UI after closing the tab, open the address PowerShell printed after `ブラウザで開く URL:` ("URL to open in the browser"; it ends in `?narou_ui_token=…`). Opening just `http://localhost:(port number)/` shows "UI token required" and does not work. If even that address stops working, press `Ctrl+C` and run `C:\Tools\narou\narou_rs.exe web` again ([details](narou-rs-setup-details.html#port)).
 - On the first run you may see a "new features tour". It is fine to dismiss it.
 
 > ✅ **Checkpoint**: the "Narou.rs WEB UI" screen is displayed in your browser

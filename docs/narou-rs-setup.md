@@ -164,7 +164,6 @@ C:\Tools\narou\narou_rs.exe web
 
 - **Web UI を使っている間は、PowerShell の画面を閉じないでください**（閉じると Web UI も終了します）。終了するときは PowerShell で `Ctrl+C` を押します。
 - 初回起動時に **Windows ファイアウォールの許可ダイアログ**が表示されたら、「アクセスを許可する」を押してください。
-- タブを閉じた後でもう一度開くときは、PowerShell に表示された「**ブラウザで開く URL**」（`?narou_ui_token=` の付いたアドレス）を開いてください。`http://localhost:（ポート番号）/` だけを開くと「UI token required」と表示され、使えません。その URL でも開けないときは、`Ctrl+C` で止めてから `C:\Tools\narou\narou_rs.exe web` をもう一度実行します（[詳細](narou-rs-setup-details.html#port)）。
 - 初回は「新機能ツアー」が表示されることがあります。「✓ 確認した」で閉じて構いません。
 
 > ✅ **ここまでの確認**: ブラウザに「Narou.rs WEB UI」の画面が表示される
