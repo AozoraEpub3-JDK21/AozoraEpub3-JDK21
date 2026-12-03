@@ -33,6 +33,7 @@ description: narou.rs 導入ガイドの補足資料。GPL 版と通常版の違
 - [初期化（init）の詳細](#init)
 - [Web UI のアドレス（ポート番号）](#port)
 - [PATH への登録（任意）](#path)
+- [そのほかの機能](#more-features)
 
 > ⚠️ **注記**
 > - 本記事は [narou.rs](https://github.com/Rumia-Channel/narou.rs) の公式マニュアルではありません。不明な点は **[narou.rs の README](https://github.com/Rumia-Channel/narou.rs) や [Issues](https://github.com/Rumia-Channel/narou.rs/issues)** の最新情報を優先してください。
@@ -245,6 +246,14 @@ $narouPath = "C:\Tools\narou"
 以降は新しく開いた PowerShell で `narou_rs web` のように短く入力できます。
 
 元に戻すには: スタートボタン → 「環境変数」と入力 → 「アカウントの環境変数を編集」→ 上段の **Path** を選んで「編集...」→ `C:\Tools\narou` の行を選んで「削除」→ 「OK」で閉じます。
+
+---
+
+<a id="more-features"></a>
+
+## そのほかの機能
+
+narou.rs には、このガイドで扱っていない機能もあります（タスクトレイへの常駐、AI のアプリから蔵書を読む MCP、外部公開 API など）。使い方は公式の **[便利機能・隠れ機能まとめ（FEATURES.md）](https://github.com/Rumia-Channel/narou.rs/blob/main/FEATURES.md)** を見てください。
 
 ---
 

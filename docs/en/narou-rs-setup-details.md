@@ -30,6 +30,7 @@ This page is a companion to the **[narou.rs Setup Guide](narou-rs-setup.html)**.
 - [Initialization (init) in detail](#init)
 - [Web UI address (port number)](#port)
 - [Add narou.rs to PATH (optional)](#path)
+- [Other features](#more-features)
 
 > ⚠️ **Notice**
 > - This article is **not** an official [narou.rs](https://github.com/Rumia-Channel/narou.rs) manual. For anything unclear, prefer the latest information in the **[narou.rs README](https://github.com/Rumia-Channel/narou.rs) and [Issues](https://github.com/Rumia-Channel/narou.rs/issues)**.
@@ -242,6 +243,14 @@ $narouPath = "C:\Tools\narou"
 From then on, a newly opened PowerShell accepts the short form, such as `narou_rs web`.
 
 To undo it: press the Start button → type "environment variables" → open "Edit environment variables for your account" → select **Path** in the upper box and press "Edit..." → select the `C:\Tools\narou` line and press "Delete" → close with "OK".
+
+---
+
+<a id="more-features"></a>
+
+## Other features
+
+narou.rs has features this guide does not cover, such as staying in the system tray, MCP for reading your library from AI apps, and an external API. See the official **[FEATURES.md](https://github.com/Rumia-Channel/narou.rs/blob/main/FEATURES.md)** (in Japanese) for how to use them.
 
 ---
 
