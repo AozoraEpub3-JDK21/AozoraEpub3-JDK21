@@ -201,6 +201,8 @@ Everything from downloading to EPUB conversion runs automatically. When it finis
 
 ![A row for a registered novel in the novel list, with the save-location folder button highlighted in a red box](../assets/narou-rs/06-novel-list.png)
 
+After your first download, reloading the page may show a dialog titled 「小説データのバックアップ」 ("back up novel data"). It is meant for people moving from an older narou.rs, so if you are starting fresh, close it with 「作成しない」 ("don't create").
+
 The EPUB is stored under `C:\Tools\narou-novels\小説データ\(site name)\(work ID) (title)\` (for Syosetu, a name like `n1234ab title`; long titles are cut short). From there, just send it to your reader of choice (a smartphone app, a Kindle, and so on).
 
 > **Point**: To pull in newly published chapters of an ongoing series, just press the "**Update**" button. It fetches the new episodes and rebuilds the EPUB.
