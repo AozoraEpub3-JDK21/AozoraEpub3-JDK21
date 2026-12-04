@@ -46,6 +46,13 @@ public class AozoraEpub3ConverterTagAttrTest
 	}
 
 	@Test
+	public void anIdeographicSpaceStaysInTheValue()
+	{
+		assertEquals("挿絵　1.png", converter.getTagAttr("<img src=挿絵　1.png>", "src"));
+		assertEquals("挿絵　1.png", converter.getTagAttr("<img src=挿絵　1.png alt=x>", "src"));
+	}
+
+	@Test
 	public void spacesAfterTheEqualsSignAreSkipped()
 	{
 		assertEquals("a.png", converter.getTagAttr("<img src= \"a.png\">", "src"));

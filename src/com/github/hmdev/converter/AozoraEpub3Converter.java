@@ -1378,21 +1378,27 @@ public class AozoraEpub3Converter
 		int srcIdx = lowerTag.indexOf(" "+attr+"=");
 		if (srcIdx == -1) return null;
 		int start = srcIdx+attr.length()+2;
-		while (start < lowerTag.length() && Character.isWhitespace(lowerTag.charAt(start))) start++;
+		while (start < lowerTag.length() && isHtmlSpace(lowerTag.charAt(start))) start++;
 		if (start >= lowerTag.length()) return null;
 		int end = -1;
 		if (lowerTag.charAt(start) == '"') end = lowerTag.indexOf('"', start+1);
 		else if (lowerTag.charAt(start) == '\'') end = lowerTag.indexOf('\'', start+1);
 		else {
-			// 引用符の無い値は空白か '>' で終わる（<img src=a.png alt=x> の src は a.png）
+			// 引用符の無い値は空白か '>' で終わる（<img src=a.png alt=x> の src は a.png）。全角空白はファイル名の内
 			end = start;
-			while (end < lowerTag.length() && lowerTag.charAt(end) != '>' && !Character.isWhitespace(lowerTag.charAt(end))) end++;
+			while (end < lowerTag.length() && lowerTag.charAt(end) != '>' && !isHtmlSpace(lowerTag.charAt(end))) end++;
 			return tag.substring(start, end);
 		}
 		if (end == -1) { end = lowerTag.indexOf('>', start); start--; }
 		if (end == -1) { end = lowerTag.indexOf(' ', start); start--; }
 		if (end != -1) return tag.substring(start+1, end).trim();
 		return null;
+	}
+	
+	/** HTML の属性の区切りになる空白（ASCII だけ。全角空白は値の内） */
+	static boolean isHtmlSpace(char c)
+	{
+		return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r';
 	}
 	
 	/** 画像注記にキャプション付きの指定がある場合true */
