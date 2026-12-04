@@ -28,7 +28,8 @@ DESCRIPTION	main article header p.whitespace-pre-line:0
 ## 各話へのリンク
 HREF	main article ol a[href*="/stories/view/"],.list a
 ##一覧に記載されている各話の更新日時
-SUB_UPDATE	main article ol li:has(a[href*="/stories/view/"]) > span:last-child > span:last-child,.list .font-s
+## 文字数と日付の両方（同じ日の改稿でも文字数が変われば取り直す）。話のリンクの有る行に 1 つずつ
+SUB_UPDATE	main article ol li:has(a[href*="/stories/view/"]) > span:last-child,.list .font-s
 
 ##本文に日付が無い場合 公開・更新日時の文字列に利用
 CONTENT_UPDATE_LIST	main article ol li:has(a[href*="/stories/view/"]) > span:last-child > span:last-child,.list .font-s	&nbsp;	
@@ -39,8 +40,8 @@ CONTENT_UPDATE_LIST	main article ol li:has(a[href*="/stories/view/"]) > span:las
 ## 各話 Chapter 先頭の章のみ大見出しで出力
 #CONTENT_CHAPTER	
 ## 各話 章タイトル 中見出しで出力
-## 古い作りの h2:0 は、新しいページでは「この話の評価」を拾うので外した
-CONTENT_SUBTITLE	article.reading-column h1:0
+## h2:0 は古いページ（作り直し前のキャッシュ）の題。新しいページでは h1 が先に当たる
+CONTENT_SUBTITLE	article.reading-column h1:0,h2:0
 
 ## 各話 本文 + 前書き + 後書き
 CONTENT_ARTICLE	.reading-body,.body-novel

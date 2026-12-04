@@ -1,6 +1,8 @@
 package com.github.hmdev.web;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotNull;
 
 import java.io.BufferedWriter;
@@ -93,7 +95,11 @@ public class WebAozoraConverterAkatsukiTest {
 		assertEquals("https://www.akatsuki-novels.com/stories/view/11/novel_id~1", hrefs.get(1).absUrl("href"));
 		Elements dates = c.getExtractElements(doc, c.queryMap.get(ExtractId.SUB_UPDATE));
 		assertEquals(2, dates.size());
-		assertEquals("2026年12月2日", dates.get(1).text());
+		//文字数も入れる（同じ日の改稿でも文字数が変われば取り直す）
+		assertEquals("398文字（約1分） 2026年12月2日", dates.get(1).text());
+		Elements listDates = c.getExtractElements(doc, c.queryMap.get(ExtractId.CONTENT_UPDATE_LIST));
+		assertEquals(2, listDates.size());
+		assertEquals("2026年12月2日", listDates.get(1).text());
 	}
 
 	@Test
@@ -138,6 +144,31 @@ public class WebAozoraConverterAkatsukiTest {
 		WebAozoraConverter c = converter();
 		String inner = "\n  <p>一</p>\n  <p>二</p>\n";
 		assertEquals(print(c, div("<div>" + inner + "</div>")), print(c, div("<div class=\"whitespace-pre-line\">" + inner + "</div>")));
+	}
+
+	@Test
+	public void noBlankLineAfterAnImage() throws Exception {
+		//挿絵の行は自分で改行まで書く。直後の改行で空行を足さない
+		//画像は取りに行かない（作り直しの扱い）。置き場所だけ要る
+		WebAozoraConverter c = converter();
+		java.lang.reflect.Field dst = WebAozoraConverter.class.getDeclaredField("dstPath");
+		dst.setAccessible(true);
+		dst.set(c, Files.createTempDirectory("akatsuki").toString());
+		java.lang.reflect.Field offline = WebAozoraConverter.class.getDeclaredField("offline");
+		offline.setAccessible(true);
+		offline.set(c, true);
+		Element body = Jsoup.parseBodyFragment("<div class=\"whitespace-pre-line\">前\n<img src=\"/a.png\">\n次</div>", EP_URL).body().child(0);
+		String out = print(c, body);
+		assertFalse(out, out.contains("\n\n"));
+		assertTrue(out, out.endsWith("入る］\n次"));
+	}
+
+	@Test
+	public void anOldEpisodePageStillGivesItsSubtitle() throws Exception {
+		//作り直し前のキャッシュから作り直すとき
+		WebAozoraConverter c = converter();
+		Document old = Jsoup.parse("<div><h2>古い話の題</h2><div class=\"body-novel\">本文</div></div>", EP_URL);
+		assertEquals("古い話の題", c.getExtractText(old, c.queryMap.get(ExtractId.CONTENT_SUBTITLE)));
 	}
 
 	@Test

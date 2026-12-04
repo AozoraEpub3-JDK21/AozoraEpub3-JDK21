@@ -2344,7 +2344,11 @@ public class WebAozoraConverter
 		boolean blockEnd = node.nextSibling() == null ? isIndentBlock(node.parent()) : isIndentBlock(node.nextSibling());
 		//塊の閉じや、次の塊の手前の改行は、ページでは行にならない（<div>…\n</div>、…\n<p>）
 		if (blockEnd && (ws == WhiteSpace.PRE_LINE ? isHtmlBlank(lines[last]) : lines[last].isEmpty())) last--;
-		for (int i = 0; i <= last; i++) {
+		//挿絵の行は自分で改行まで書くので、直後の文字の頭の改行は出さない（空行になる）
+		int first = 0;
+		if (node.previousSibling() instanceof Element && "img".equals(((Element)node.previousSibling()).tagName())
+			&& last > 0 && (ws == WhiteSpace.PRE_LINE ? isHtmlBlank(lines[0]) : lines[0].isEmpty())) first = 1;
+		for (int i = first; i <= last; i++) {
 			String line = lines[i];
 			//pre-line は改行の前後の半角空白とタブを詰める（CSS の決まり）。全角空白は字下げなので残す。
 			//塊の端も詰める。文字の端でも、隣の文中の要素との間の空白は残す
@@ -2352,7 +2356,7 @@ public class WebAozoraConverter
 				if (i > 0 || blockStart) line = line.replaceAll("^[ \t]+", "");
 				if (i < lines.length - 1 || blockEnd) line = line.replaceAll("[ \t]+$", "");
 			}
-			if (i > 0) bw.append('\n');
+			if (i > first) bw.append('\n');
 			if (!line.isEmpty()) printBodyText(bw, line);
 		}
 	}
