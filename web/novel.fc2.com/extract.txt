@@ -15,6 +15,11 @@
 ##   .novel_first / .novel_maincontent 系) は 2026-08-11 時点の HTML でも健在。
 ##   旧セレクタはキャッシュ済み HTML のために候補として残してある。
 ##
+## 【2026-12-04 の構造変更】
+##   「感想を読む/書く」のボタンも <li class="novel_comment"> になり、あらすじの
+##   <p class="novel_comment"> より前に出る。.novel_comment:0 はボタンの文言を取るので、
+##   あらすじは p を先に取り、予備の規則でも li は外す。
+##
 ## 【変換モデル】
 ##   目次 (mode=tc) の「最初から読む」(.novel_first a) を起点に、PAGE_URL で
 ##   pg=1..PAGE_NUM (.noveldescription のページ数、例: 441) を順に取得する。
@@ -32,8 +37,8 @@ TITLE	.default_page_title:0,.sh_heading_main_a:0
 ## 著者
 AUTHOR	.username a:0,.username:0
 ## 説明
-## 2026-12: 感想のボタンも li.novel_comment なので p を先に
-DESCRIPTION	p.novel_comment:0,.novel_comment:0
+## 2026-12: 感想のボタンも li.novel_comment なので p を先に、予備でも li は取らない
+DESCRIPTION	p.novel_comment:0,.novel_comment:not(li):0
 ## 表紙画像
 COVER_IMG	.novel_img img:0
 
