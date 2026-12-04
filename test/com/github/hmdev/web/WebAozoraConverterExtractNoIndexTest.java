@@ -30,11 +30,30 @@ public class WebAozoraConverterExtractNoIndexTest {
 		+ "<h1 class=\"title\">一の題</h1><h1 class=\"title\">二の題</h1>"
 		+ "</body></html>", "https://example.com/");
 
-	private static String extract(String... queries) throws Exception {
-		WebAozoraConverter converter = new WebAozoraConverter("ncode.syosetu.com", webConfigPath());
+	private static ExtractInfo[] infos(String... queries) {
 		ExtractInfo[] infos = new ExtractInfo[queries.length];
 		for (int i = 0; i < queries.length; i++) infos[i] = new ExtractInfo(queries[i], null, null);
-		return converter.getExtractText(DOC, infos);
+		return infos;
+	}
+
+	private static WebAozoraConverter converter() throws Exception {
+		return new WebAozoraConverter("ncode.syosetu.com", webConfigPath());
+	}
+
+	private static String extract(String... queries) throws Exception {
+		return converter().getExtractText(DOC, infos(queries));
+	}
+
+	@Test
+	public void emptyMatchesFallThroughToTheNextRule() throws Exception {
+		Document doc = Jsoup.parse("<html><body><h1></h1><h1></h1><p class=\"title\">本当の題</p></body></html>", "https://example.com/");
+		assertEquals("本当の題", converter().getExtractText(doc, infos("h1", ".title:0")));
+	}
+
+	/** あらすじ（DESCRIPTION）・ページの URL などの「最初の要素」を取る規則も、位置が無ければ最初の要素（以前は NullPointerException） */
+	@Test
+	public void aFirstElementRuleWithoutAnIndexTakesTheFirstMatch() throws Exception {
+		assertEquals("一の題", converter().getExtractFirstElement(DOC, infos("h1.title")).text());
 	}
 
 	@Test

@@ -38,6 +38,23 @@ public class AozoraEpub3ConverterTagAttrTest
 	}
 
 	@Test
+	public void unquotedLinksKeepTheirTrailingSlash()
+	{
+		assertEquals("https://example.com/", converter.getTagAttr("<a href=https://example.com/>", "href"));
+		assertEquals("https://example.com/a", converter.getTagAttr("<a href=https://example.com/a target=_blank>", "href"));
+		assertEquals("https://example.com/", converter.getTagAttr("<a href= \"https://example.com/\">", "href"));
+	}
+
+	/** 前から通っていた、空白を含む引用符なしの名前は切らない（次の属性が続くときだけ切る） */
+	@Test
+	public void anUnquotedNameWithASpaceIsKeptWhenNoAttributeFollows()
+	{
+		assertEquals("挿絵 1.png", converter.getTagAttr("<img src=挿絵 1.png>", "src"));
+		assertEquals("挿絵 1.png", converter.getTagAttr("<img src=挿絵 1.png alt=x>", "src"));
+		assertEquals("挿絵 1.png", converter.getTagAttr("<img src=挿絵 1.png />", "src"));
+	}
+
+	@Test
 	public void quotedValuesKeepTheirSpaces()
 	{
 		assertEquals("a b.png", converter.getTagAttr("<img src=\"a b.png\" alt=x>", "src"));

@@ -3425,8 +3425,7 @@ public class WebAozoraConverter
 			StringBuilder buf = new StringBuilder();
 			if (extractInfo.idx == null) {
 				for (Element element : elements) {
-					String html = element.html();
-					if (html != null) buf.append(" ").append(replaceHtmlText(html, replace?extractInfo:null));
+					appendExtracted(buf, element.html(), replace?extractInfo:null);
 				}
 			} else {
 				for (int i=0; i<extractInfo.idx.length; i++) {
@@ -3434,16 +3433,24 @@ public class WebAozoraConverter
 						int pos = extractInfo.idx[i];
 						if (pos < 0) pos = elements.size()+pos;
 						if (pos >= 0 && elements.size() > pos) {
-							String html = elements.get(pos).html();
-							if (html != null) buf.append(" ").append(replaceHtmlText(html, replace?extractInfo:null));
+							appendExtracted(buf, elements.get(pos).html(), replace?extractInfo:null);
 						}
 					}
 				}
 			}
 			if (buf.length() > 0) text = buf.deleteCharAt(0).toString();
-			if (text != null && text.length() > 0) return text;
+			//空の要素だけに当たったら次の規則へ
+			if (text != null && !text.isBlank()) return text;
 		}
 		return null;
+	}
+	
+	/** 抽出した要素の文字列を空白区切りで足す。空になる要素は足さない（空白だけの題を返して次の規則へ進まなくなるので） */
+	private void appendExtracted(StringBuilder buf, String html, ExtractInfo extractInfo)
+	{
+		if (html == null) return;
+		String text = replaceHtmlText(html, extractInfo);
+		if (text != null && !text.isEmpty()) buf.append(" ").append(text);
 	}
 	
 	ArrayList<String> getExtractStrings(Document doc, ExtractInfo[] extractInfos, boolean replace)
@@ -3510,7 +3517,8 @@ public class WebAozoraConverter
 		for (ExtractInfo extractInfo : extractInfos) {
 			Elements elements = doc.select(extractInfo.query);
 			if (elements == null || elements.size() == 0) continue;
-			int pos = extractInfo.idx[0];
+			//位置の無い規則は最初の要素
+			int pos = extractInfo.idx == null ? 0 : extractInfo.idx[0];
 			if (pos < 0) pos = elements.size()+pos;//負の値なら後ろから
 			if (pos >= 0 && elements.size() > pos) return elements.get(pos);
 		}
