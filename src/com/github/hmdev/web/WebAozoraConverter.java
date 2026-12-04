@@ -22,11 +22,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.LinkedHashMap;
@@ -2256,7 +2254,6 @@ public class WebAozoraConverter
 		this.startElement = start;
 		this.endElement = end;
 		this.noHr = noHr;
-		this.openInline.clear();
 		_printNode(bw, parent);
 	}
 	/** ノードを出力 再帰用 */
@@ -2278,7 +2275,7 @@ public class WebAozoraConverter
 			else if (node instanceof Element) {
 				Element elem = (Element)node;
 				if ("br".equals(elem.tagName())) {
-					if (elem.nextSibling() != null) newline(bw);
+					if (elem.nextSibling() != null) bw.append('\n');
 				} else if ("div".equals(elem.tagName())) {
 					if (elem.previousSibling() != null && !isBlockNode(elem.previousSibling())) bw.append('\n');
 					_printNode(bw, node); //子を出力
@@ -2300,13 +2297,21 @@ public class WebAozoraConverter
 					_printNode(bw, node); //子を出力
 					bw.append("［＃ここで太字終わり］");
 				} else if ("sup".equals(elem.tagName())) {
-					printInline(bw, node, "［＃上付き小文字］", "［＃上付き小文字終わり］");
+					bw.append("［＃上付き小文字］");
+					_printNode(bw, node); //子を出力
+					bw.append("［＃上付き小文字終わり］");
 				} else if ("sub".equals(elem.tagName())) {
-					printInline(bw, node, "［＃下付き小文字］", "［＃下付き小文字終わり］");
+					bw.append("［＃下付き小文字］");
+					_printNode(bw, node); //子を出力
+					bw.append("［＃下付き小文字終わり］");
 				} else if ("em".equals(elem.tagName()) && elem.hasClass("emphasisDots")) {
-					printInline(bw, node, "［＃傍点］", "［＃傍点終わり］");
+					bw.append("［＃傍点］");
+					_printNode(bw, node); //子を出力
+					bw.append("［＃傍点終わり］");
 				} else if ("strike".equals(elem.tagName()) || "s".equals(elem.tagName()) ) {
-					printInline(bw, node, "［＃取消線］", "［＃取消線終わり］");
+					bw.append("［＃取消線］");
+					_printNode(bw, node); //子を出力
+					bw.append("［＃取消線終わり］");
 				} else if ("tr".equals(elem.tagName())) {
 					_printNode(bw, node); //子を出力
 					bw.append('\n');
@@ -2334,9 +2339,10 @@ public class WebAozoraConverter
 		}
 		String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
 		int last = lines.length - 1;
-		boolean blockStart = node.previousSibling() == null && isIndentBlock(node.parent());
-		boolean blockEnd = node.nextSibling() == null && isIndentBlock(node.parent());
-		//塊の閉じの直前の改行は、ページでは行にならない（<div>…\n</div>）
+		//塊の端（親の塊の始め・終わり、隣の塊の手前・後ろ）
+		boolean blockStart = node.previousSibling() == null ? isIndentBlock(node.parent()) : isIndentBlock(node.previousSibling());
+		boolean blockEnd = node.nextSibling() == null ? isIndentBlock(node.parent()) : isIndentBlock(node.nextSibling());
+		//塊の閉じや、次の塊の手前の改行は、ページでは行にならない（<div>…\n</div>、…\n<p>）
 		if (blockEnd && (ws == WhiteSpace.PRE_LINE ? isHtmlBlank(lines[last]) : lines[last].isEmpty())) last--;
 		for (int i = 0; i <= last; i++) {
 			String line = lines[i];
@@ -2346,34 +2352,9 @@ public class WebAozoraConverter
 				if (i > 0 || blockStart) line = line.replaceAll("^[ \t]+", "");
 				if (i < lines.length - 1 || blockEnd) line = line.replaceAll("[ \t]+$", "");
 			}
-			if (i > 0) newline(bw);
+			if (i > 0) bw.append('\n');
 			if (!line.isEmpty()) printBodyText(bw, line);
 		}
-	}
-
-	/** 開いている文中の注記（傍点・取消線など）。外側が先。改行の前で閉じ、改行の後で開き直す */
-	private final ArrayDeque<String[]> openInline = new ArrayDeque<>();
-
-	/** 文中の注記で子を囲んで出力する */
-	private void printInline(BufferedWriter bw, Node node, String open, String close) throws IOException
-	{
-		bw.append(open);
-		openInline.addLast(new String[]{open, close});
-		try {
-			_printNode(bw, node); //子を出力
-		} finally {
-			openInline.removeLast();
-		}
-		bw.append(close);
-	}
-
-	/** 本文の中の改行。文中の注記は行をまたげない（閉じが次の行に行くと XHTML が壊れる）ので、閉じて開き直す */
-	private void newline(BufferedWriter bw) throws IOException
-	{
-		Iterator<String[]> inner = openInline.descendingIterator();
-		while (inner.hasNext()) bw.append(inner.next()[1]);
-		bw.append('\n');
-		for (String[] chuki : openInline) bw.append(chuki[0]);
 	}
 
 	/** 改行と半角空白・タブだけ（全角空白は字下げなので文字） */

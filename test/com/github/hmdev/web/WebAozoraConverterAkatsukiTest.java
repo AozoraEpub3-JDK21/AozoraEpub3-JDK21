@@ -141,17 +141,10 @@ public class WebAozoraConverterAkatsukiTest {
 	}
 
 	@Test
-	public void inlineAnnotationsCloseBeforeEachNewline() throws Exception {
-		//文中の注記が行をまたぐと XHTML が壊れる。改行の前で閉じて、次の行で開き直す
+	public void aNewlineBeforeTheNextBlockIsNotALine() throws Exception {
+		//次の塊の手前の改行も行にならない（p の側が改行を出す）
 		WebAozoraConverter c = converter();
-		assertEquals("［＃取消線］一［＃取消線終わり］\n［＃取消線］二［＃取消線終わり］",
-			print(c, div("<div class=\"whitespace-pre-line\"><s>一\n二</s></div>")));
-		//<br> も同じ（改行を残す指定が無くても）
-		assertEquals("［＃取消線］一［＃取消線終わり］\n［＃取消線］二［＃取消線終わり］",
-			print(c, div("<div><s>一<br>二</s></div>")));
-		//入れ子は内側から閉じ、外側から開く
-		assertEquals("［＃取消線］［＃傍点］一［＃傍点終わり］［＃取消線終わり］\n［＃取消線］［＃傍点］二［＃傍点終わり］［＃取消線終わり］",
-			print(c, div("<div><s><em class=\"emphasisDots\">一<br>二</em></s></div>")));
+		assertEquals(print(c, div("<div>一<p>二</p></div>")), print(c, div("<div class=\"whitespace-pre-line\">一\n<p>二</p></div>")));
 	}
 
 	@Test
