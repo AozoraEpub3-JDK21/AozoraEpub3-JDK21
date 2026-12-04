@@ -32,7 +32,8 @@ TITLE	.default_page_title:0,.sh_heading_main_a:0
 ## 著者
 AUTHOR	.username a:0,.username:0
 ## 説明
-DESCRIPTION	.novel_comment:0
+## 2026-12: 感想のボタンも li.novel_comment なので p を先に
+DESCRIPTION	p.novel_comment:0,.novel_comment:0
 ## 表紙画像
 COVER_IMG	.novel_img img:0
 
