@@ -1378,13 +1378,36 @@ public class AozoraEpub3Converter
 		int srcIdx = lowerTag.indexOf(" "+attr+"=");
 		if (srcIdx == -1) return null;
 		int start = srcIdx+attr.length()+2;
+		while (start < lowerTag.length() && isHtmlSpace(lowerTag.charAt(start))) start++;
+		if (start >= lowerTag.length()) return null;
 		int end = -1;
 		if (lowerTag.charAt(start) == '"') end = lowerTag.indexOf('"', start+1);
 		else if (lowerTag.charAt(start) == '\'') end = lowerTag.indexOf('\'', start+1);
+		else {
+			// 引用符の無い値は '>' か、次の属性（空白の後の「名前=」）の前で終わる。
+			// <img src=a.png alt=x> の src は a.png。<img src=挿絵 1.png> のように空白を含む名前は前から通っていたので切らない
+			end = lowerTag.indexOf('>', start);
+			if (end == -1) end = lowerTag.length();
+			Matcher next = NEXT_ATTR.matcher(tag).region(start, end);
+			if (next.find()) end = next.start();
+			String value = tag.substring(start, end).trim();
+			// <img src=a.png /> の閉じの / は名前に入れない（空白の無い a.png/ は前と同じく値のまま。href の末尾の / を落とさない）
+			if (value.endsWith(" /")) value = value.substring(0, value.length()-1).trim();
+			return value;
+		}
 		if (end == -1) { end = lowerTag.indexOf('>', start); start--; }
 		if (end == -1) { end = lowerTag.indexOf(' ', start); start--; }
 		if (end != -1) return tag.substring(start+1, end).trim();
 		return null;
+	}
+	
+	/** 引用符の無い値の後ろに続く次の属性（ASCII の空白＋名前＋=） */
+	private static final Pattern NEXT_ATTR = Pattern.compile("[ \\t\\n\\f\\r]+[A-Za-z_:][-A-Za-z0-9_:.]*[ \\t\\n\\f\\r]*=");
+	
+	/** HTML の属性の区切りになる空白（ASCII だけ。全角空白は値の内） */
+	static boolean isHtmlSpace(char c)
+	{
+		return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r';
 	}
 	
 	/** 画像注記にキャプション付きの指定がある場合true */
