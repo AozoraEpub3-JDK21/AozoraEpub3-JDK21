@@ -188,10 +188,9 @@ public class AozoraEpub3Converter
 	HashSet<Integer> noTcyEnd = new HashSet<Integer>();
 	
 	//---------------- パターン ----------------//
-	/** 注記パターン */
-	/** 注記と、注記として扱うタグ（<img …> </img> <a …> </a> だけ）。
+	/** 注記と、注記として扱うタグ（<img …> </img> <a …> </a> だけ。名前の後は半角空白で、各ループの startsWith("<img ") と同じ）。
 	 * ほかの <…> は文字のまま出すので一致させない。<.+?> にしていたときは、文中の裸の <…> の中の注記が飲み込まれていた（internal #86） */
-	final static Pattern chukiPattern = Pattern.compile("(［＃.+?］)|(<(?i:(?:img|a)[ \\t\\n\\f\\r][^>]*|/img|/a)>)");
+	final static Pattern chukiPattern = Pattern.compile("(［＃.+?］)|(<(?i:(?:img|a) [^>]*|/img|/a)>)");
 	/** 外字注記パターン */
 	final static Pattern gaijiChukiPattern = Pattern.compile("(※［＃.+?］)|(〔.+?〕)|(／″?＼)");
 	/** 前方参照注記パターン ［＃「○○」は～］ 注記内に注記があったら途中までしかマッチしないので外字変換と除外処理をしておく */
