@@ -22,9 +22,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.LinkedHashMap;
@@ -2254,6 +2256,7 @@ public class WebAozoraConverter
 		this.startElement = start;
 		this.endElement = end;
 		this.noHr = noHr;
+		this.openInline.clear();
 		_printNode(bw, parent);
 	}
 	/** ノードを出力 再帰用 */
@@ -2275,7 +2278,7 @@ public class WebAozoraConverter
 			else if (node instanceof Element) {
 				Element elem = (Element)node;
 				if ("br".equals(elem.tagName())) {
-					if (elem.nextSibling() != null) bw.append('\n');
+					if (elem.nextSibling() != null) newline(bw);
 				} else if ("div".equals(elem.tagName())) {
 					if (elem.previousSibling() != null && !isBlockNode(elem.previousSibling())) bw.append('\n');
 					_printNode(bw, node); //子を出力
@@ -2297,21 +2300,13 @@ public class WebAozoraConverter
 					_printNode(bw, node); //子を出力
 					bw.append("［＃ここで太字終わり］");
 				} else if ("sup".equals(elem.tagName())) {
-					bw.append("［＃上付き小文字］");
-					_printNode(bw, node); //子を出力
-					bw.append("［＃上付き小文字終わり］");
+					printInline(bw, node, "［＃上付き小文字］", "［＃上付き小文字終わり］");
 				} else if ("sub".equals(elem.tagName())) {
-					bw.append("［＃下付き小文字］");
-					_printNode(bw, node); //子を出力
-					bw.append("［＃下付き小文字終わり］");
+					printInline(bw, node, "［＃下付き小文字］", "［＃下付き小文字終わり］");
 				} else if ("em".equals(elem.tagName()) && elem.hasClass("emphasisDots")) {
-					bw.append("［＃傍点］");
-					_printNode(bw, node); //子を出力
-					bw.append("［＃傍点終わり］");
+					printInline(bw, node, "［＃傍点］", "［＃傍点終わり］");
 				} else if ("strike".equals(elem.tagName()) || "s".equals(elem.tagName()) ) {
-					bw.append("［＃取消線］");
-					_printNode(bw, node); //子を出力
-					bw.append("［＃取消線終わり］");
+					printInline(bw, node, "［＃取消線］", "［＃取消線終わり］");
 				} else if ("tr".equals(elem.tagName())) {
 					_printNode(bw, node); //子を出力
 					bw.append('\n');
@@ -2332,24 +2327,73 @@ public class WebAozoraConverter
 		if (text.indexOf('\n') < 0 && text.indexOf('\r') < 0) { printBodyText(bw, text); return; }
 		WhiteSpace ws = whiteSpaceOf(node.parent());
 		if (ws == WhiteSpace.NORMAL) { printBodyText(bw, text); return; }
-		//p・div などの塊の隣の、改行と空白だけの文字（HTML の字下げ）は今までどおり。塊の側が改行を出す。
-		//ルビなど文中の要素の間の空行は本物の空行なので残す
-		if (text.isBlank() && (isBlockElement(node.previousSibling()) || isBlockElement(node.nextSibling()))) {
+		//p・div などの塊の隣の、改行と半角空白だけの文字（HTML の字下げ）は今までどおり。塊の側が改行を出す。
+		//br やルビなど文中の要素の隣の空行は、ページでも空行に見えるので残す
+		if (isHtmlBlank(text) && (isIndentBlock(node.previousSibling()) || isIndentBlock(node.nextSibling()))) {
 			printBodyText(bw, text); return;
 		}
 		String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
-		for (int i = 0; i < lines.length; i++) {
+		int last = lines.length - 1;
+		boolean blockStart = node.previousSibling() == null && isIndentBlock(node.parent());
+		boolean blockEnd = node.nextSibling() == null && isIndentBlock(node.parent());
+		//塊の閉じの直前の改行は、ページでは行にならない（<div>…\n</div>）
+		if (blockEnd && (ws == WhiteSpace.PRE_LINE ? isHtmlBlank(lines[last]) : lines[last].isEmpty())) last--;
+		for (int i = 0; i <= last; i++) {
 			String line = lines[i];
-			//pre-line は改行の前後の半角空白とタブを詰める（CSS の決まり）。全角空白は字下げなので残す
-			if (ws == WhiteSpace.PRE_LINE) line = line.replaceAll("^[ \t]+|[ \t]+$", "");
-			if (i > 0) bw.append('\n');
+			//pre-line は改行の前後の半角空白とタブを詰める（CSS の決まり）。全角空白は字下げなので残す。
+			//塊の端も詰める。文字の端でも、隣の文中の要素との間の空白は残す
+			if (ws == WhiteSpace.PRE_LINE) {
+				if (i > 0 || blockStart) line = line.replaceAll("^[ \t]+", "");
+				if (i < lines.length - 1 || blockEnd) line = line.replaceAll("[ \t]+$", "");
+			}
+			if (i > 0) newline(bw);
 			if (!line.isEmpty()) printBodyText(bw, line);
 		}
 	}
 
-	private boolean isBlockElement(Node node)
+	/** 開いている文中の注記（傍点・取消線など）。外側が先。改行の前で閉じ、改行の後で開き直す */
+	private final ArrayDeque<String[]> openInline = new ArrayDeque<>();
+
+	/** 文中の注記で子を囲んで出力する */
+	private void printInline(BufferedWriter bw, Node node, String open, String close) throws IOException
 	{
-		return node instanceof Element && isBlockNode(node);
+		bw.append(open);
+		openInline.addLast(new String[]{open, close});
+		try {
+			_printNode(bw, node); //子を出力
+		} finally {
+			openInline.removeLast();
+		}
+		bw.append(close);
+	}
+
+	/** 本文の中の改行。文中の注記は行をまたげない（閉じが次の行に行くと XHTML が壊れる）ので、閉じて開き直す */
+	private void newline(BufferedWriter bw) throws IOException
+	{
+		Iterator<String[]> inner = openInline.descendingIterator();
+		while (inner.hasNext()) bw.append(inner.next()[1]);
+		bw.append('\n');
+		for (String[] chuki : openInline) bw.append(chuki[0]);
+	}
+
+	/** 改行と半角空白・タブだけ（全角空白は字下げなので文字） */
+	private static boolean isHtmlBlank(String text)
+	{
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c != ' ' && c != '\t' && c != '\n' && c != '\r' && c != '\f') return false;
+		}
+		return true;
+	}
+
+	/** HTML の字下げの改行が隣に来る塊の要素。br・hr は文中で改行を出すだけなので入れない */
+	private static final Set<String> INDENT_BLOCKS = Set.of(
+		"div", "p", "pre", "table", "tbody", "thead", "tr", "td", "th", "ul", "ol", "li", "dl", "dt", "dd",
+		"h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "section", "article", "header", "footer", "aside", "nav", "main", "figure");
+
+	private static boolean isIndentBlock(Node node)
+	{
+		return node instanceof Element && INDENT_BLOCKS.contains(((Element)node).tagName());
 	}
 
 	/** 改行の扱い。NORMAL は改行を空白と同じに扱う（消す） */
@@ -2361,17 +2405,18 @@ public class WebAozoraConverter
 	{
 		for (Node n = node; n instanceof Element; n = n.parent()) {
 			Element e = (Element)n;
-			String style = e.attr("style").toLowerCase();
+			String style = e.attr("style").toLowerCase(Locale.ROOT);
 			Matcher m = WHITE_SPACE_STYLE.matcher(style);
 			String value = null;
 			while (m.find()) value = m.group(1); //後に書いた指定が勝つ
 			if (value == null) {
 				if (e.hasClass("whitespace-pre-line")) value = "pre-line";
-				else if (e.hasClass("whitespace-pre") || e.hasClass("whitespace-pre-wrap")) value = "pre";
+				else if (e.hasClass("whitespace-pre") || e.hasClass("whitespace-pre-wrap") || e.hasClass("whitespace-break-spaces")) value = "pre";
 				else if (e.hasClass("whitespace-normal") || e.hasClass("whitespace-nowrap")) value = "normal";
 				else if ("pre".equals(e.tagName()) || "textarea".equals(e.tagName())) value = "pre";
 			}
-			if (value == null) continue;
+			//inherit などは親の指定に従う（initial は normal）
+			if (value == null || value.equals("inherit") || value.equals("unset") || value.equals("revert") || value.equals("revert-layer")) continue;
 			if (value.equals("pre-line")) return WhiteSpace.PRE_LINE;
 			if (value.startsWith("pre") || value.equals("break-spaces")) return WhiteSpace.PRE;
 			return WhiteSpace.NORMAL;

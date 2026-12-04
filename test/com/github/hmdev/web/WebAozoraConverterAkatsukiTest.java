@@ -37,6 +37,8 @@ public class WebAozoraConverterAkatsukiTest {
 		+ "<p class=\"mt-3 whitespace-pre-line text-sm\">あらすじの一行目\n\n二行目</p>"
 		+ "</header>"
 		+ "<ol class=\"mt-3\"><li class=\"pt-4 pb-1 text-sm font-bold\">本編</li>"
+		//話のリンクの無い行に span > span があっても、日付の数がずれない
+		+ "<li class=\"note\"><span><span>お知らせ</span></span></li>"
 		+ episodeItem(10, "一話", "2026年12月1日")
 		+ episodeItem(11, "二話", "2026年12月2日")
 		+ "</ol></article></main>";
@@ -136,5 +138,44 @@ public class WebAozoraConverterAkatsukiTest {
 		WebAozoraConverter c = converter();
 		String inner = "\n  <p>一</p>\n  <p>二</p>\n";
 		assertEquals(print(c, div("<div>" + inner + "</div>")), print(c, div("<div class=\"whitespace-pre-line\">" + inner + "</div>")));
+	}
+
+	@Test
+	public void inlineAnnotationsCloseBeforeEachNewline() throws Exception {
+		//文中の注記が行をまたぐと XHTML が壊れる。改行の前で閉じて、次の行で開き直す
+		WebAozoraConverter c = converter();
+		assertEquals("［＃取消線］一［＃取消線終わり］\n［＃取消線］二［＃取消線終わり］",
+			print(c, div("<div class=\"whitespace-pre-line\"><s>一\n二</s></div>")));
+		//<br> も同じ（改行を残す指定が無くても）
+		assertEquals("［＃取消線］一［＃取消線終わり］\n［＃取消線］二［＃取消線終わり］",
+			print(c, div("<div><s>一<br>二</s></div>")));
+		//入れ子は内側から閉じ、外側から開く
+		assertEquals("［＃取消線］［＃傍点］一［＃傍点終わり］［＃取消線終わり］\n［＃取消線］［＃傍点］二［＃傍点終わり］［＃取消線終わり］",
+			print(c, div("<div><s><em class=\"emphasisDots\">一<br>二</em></s></div>")));
+	}
+
+	@Test
+	public void spacesNextToInlineElementsStay() throws Exception {
+		//pre-line で詰めるのは改行に接した空白だけ。文中の要素との間の空白は残す
+		WebAozoraConverter c = converter();
+		String firstLine = print(c, div("<div>前 <b>太</b> 後</div>"));
+		assertEquals(firstLine + "\n次", print(c, div("<div class=\"whitespace-pre-line\">前 <b>太</b> 後 \n 次</div>")));
+	}
+
+	@Test
+	public void aNewlineBeforeTheClosingTagIsNotALine() throws Exception {
+		assertEquals("一\n二", print(converter(), div("<div class=\"whitespace-pre-line\">一\n二\n  </div>")));
+	}
+
+	@Test
+	public void aBlankLineAfterABrStays() throws Exception {
+		//br は塊ではない。ページでも br の改行と文字の改行が両方見える
+		assertEquals("一\n\n二", print(converter(), div("<div class=\"whitespace-pre-line\">一<br>\n二</div>")));
+	}
+
+	@Test
+	public void inheritFollowsTheParent() throws Exception {
+		assertEquals("上\n下", print(converter(), div("<div class=\"whitespace-pre-line\"><span style=\"white-space: inherit\">上\n下</span></div>")));
+		assertEquals("上下", print(converter(), div("<div class=\"whitespace-pre-line\"><span style=\"white-space: initial\">上\n下</span></div>")));
 	}
 }
