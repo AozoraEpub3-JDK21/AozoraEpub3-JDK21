@@ -2271,7 +2271,7 @@ public class WebAozoraConverter
 			if (endElement != null && node.equals(endElement)) {
 				return;
 			}
-			if (node instanceof TextNode) printBodyText(bw, ((TextNode)node).getWholeText());
+			if (node instanceof TextNode) printTextNode(bw, (TextNode)node);
 			else if (node instanceof Element) {
 				Element elem = (Element)node;
 				if ("br".equals(elem.tagName())) {
@@ -2323,6 +2323,93 @@ public class WebAozoraConverter
 			}
 		}
 	}
+	/** 文字のノードを出力。改行を残す指定（white-space: pre・pre-wrap・pre-line）の下では、
+	 * 文字の中の改行を改行として出す。ほかでは今までどおり改行を消す（printText）。
+	 * 暁は 2026-12 の作り直しで、本文とあらすじを &lt;br&gt; を使わず生の改行と pre-line で書くようになった（internal #88） */
+	private void printTextNode(BufferedWriter bw, TextNode node) throws IOException
+	{
+		String text = node.getWholeText();
+		if (text.indexOf('\n') < 0 && text.indexOf('\r') < 0) { printBodyText(bw, text); return; }
+		WhiteSpace ws = whiteSpaceOf(node.parent());
+		if (ws == WhiteSpace.NORMAL) { printBodyText(bw, text); return; }
+		//p・div などの塊の隣の、改行と半角空白だけの文字（HTML の字下げ）は今までどおり。塊の側が改行を出す。
+		//br やルビなど文中の要素の隣の空行は、ページでも空行に見えるので残す
+		if (isHtmlBlank(text) && (isIndentBlock(node.previousSibling()) || isIndentBlock(node.nextSibling()))) {
+			printBodyText(bw, text); return;
+		}
+		String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
+		int last = lines.length - 1;
+		//塊の端（親の塊の始め・終わり、隣の塊の手前・後ろ）
+		boolean blockStart = node.previousSibling() == null ? isIndentBlock(node.parent()) : isIndentBlock(node.previousSibling());
+		boolean blockEnd = node.nextSibling() == null ? isIndentBlock(node.parent()) : isIndentBlock(node.nextSibling());
+		//塊の閉じや、次の塊の手前の改行は、ページでは行にならない（<div>…\n</div>、…\n<p>）
+		if (blockEnd && (ws == WhiteSpace.PRE_LINE ? isHtmlBlank(lines[last]) : lines[last].isEmpty())) last--;
+		//挿絵の行は自分で改行まで書くので、直後の文字の頭の改行は出さない（空行になる）
+		int first = 0;
+		if (node.previousSibling() instanceof Element && "img".equals(((Element)node.previousSibling()).tagName())
+			&& last > 0 && (ws == WhiteSpace.PRE_LINE ? isHtmlBlank(lines[0]) : lines[0].isEmpty())) first = 1;
+		for (int i = first; i <= last; i++) {
+			String line = lines[i];
+			//pre-line は改行の前後の半角空白とタブを詰める（CSS の決まり）。全角空白は字下げなので残す。
+			//塊の端も詰める。文字の端でも、隣の文中の要素との間の空白は残す
+			if (ws == WhiteSpace.PRE_LINE) {
+				if (i > 0 || blockStart) line = line.replaceAll("^[ \t]+", "");
+				if (i < lines.length - 1 || blockEnd) line = line.replaceAll("[ \t]+$", "");
+			}
+			if (i > first) bw.append('\n');
+			if (!line.isEmpty()) printBodyText(bw, line);
+		}
+	}
+
+	/** 改行と半角空白・タブだけ（全角空白は字下げなので文字） */
+	private static boolean isHtmlBlank(String text)
+	{
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c != ' ' && c != '\t' && c != '\n' && c != '\r' && c != '\f') return false;
+		}
+		return true;
+	}
+
+	/** HTML の字下げの改行が隣に来る塊の要素。br・hr は文中で改行を出すだけなので入れない */
+	private static final Set<String> INDENT_BLOCKS = Set.of(
+		"div", "p", "pre", "table", "tbody", "thead", "tr", "td", "th", "ul", "ol", "li", "dl", "dt", "dd",
+		"h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "section", "article", "header", "footer", "aside", "nav", "main", "figure");
+
+	private static boolean isIndentBlock(Node node)
+	{
+		return node instanceof Element && INDENT_BLOCKS.contains(((Element)node).tagName());
+	}
+
+	/** 改行の扱い。NORMAL は改行を空白と同じに扱う（消す） */
+	enum WhiteSpace { NORMAL, PRE, PRE_LINE }
+
+	/** 要素とその先祖が、文字の改行をどう扱うか。近い要素の指定が勝つ。
+	 * 見るのは &lt;pre&gt;・style の white-space・Tailwind の whitespace-* クラス（CSS ファイルは読まない） */
+	static WhiteSpace whiteSpaceOf(Node node)
+	{
+		for (Node n = node; n instanceof Element; n = n.parent()) {
+			Element e = (Element)n;
+			String style = e.attr("style").toLowerCase(Locale.ROOT);
+			Matcher m = WHITE_SPACE_STYLE.matcher(style);
+			String value = null;
+			while (m.find()) value = m.group(1); //後に書いた指定が勝つ
+			if (value == null) {
+				if (e.hasClass("whitespace-pre-line")) value = "pre-line";
+				else if (e.hasClass("whitespace-pre") || e.hasClass("whitespace-pre-wrap") || e.hasClass("whitespace-break-spaces")) value = "pre";
+				else if (e.hasClass("whitespace-normal") || e.hasClass("whitespace-nowrap")) value = "normal";
+				else if ("pre".equals(e.tagName()) || "textarea".equals(e.tagName())) value = "pre";
+			}
+			//inherit などは親の指定に従う（initial は normal）
+			if (value == null || value.equals("inherit") || value.equals("unset") || value.equals("revert") || value.equals("revert-layer")) continue;
+			if (value.equals("pre-line")) return WhiteSpace.PRE_LINE;
+			if (value.startsWith("pre") || value.equals("break-spaces")) return WhiteSpace.PRE;
+			return WhiteSpace.NORMAL;
+		}
+		return WhiteSpace.NORMAL;
+	}
+	private static final Pattern WHITE_SPACE_STYLE = Pattern.compile("(?:^|;)\\s*white-space\\s*:\\s*([a-z-]+)");
+
 	/** 前がブロック注記かどうか */
 	private boolean isBlockNode(Node node)
 	{
