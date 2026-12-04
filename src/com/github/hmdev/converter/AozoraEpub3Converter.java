@@ -188,8 +188,9 @@ public class AozoraEpub3Converter
 	HashSet<Integer> noTcyEnd = new HashSet<Integer>();
 	
 	//---------------- パターン ----------------//
-	/** 注記パターン */
-	final static Pattern chukiPattern = Pattern.compile("(［＃.+?］)|(<.+?>)");
+	/** 注記と、注記として扱うタグ（<img …> </img> <a …> </a> だけ。名前の後は半角空白で、各ループの startsWith("<img ") と同じ）。
+	 * ほかの <…> は文字のまま出すので一致させない。<.+?> にしていたときは、文中の裸の <…> の中の注記が飲み込まれていた（internal #86） */
+	final static Pattern chukiPattern = Pattern.compile("(［＃.+?］)|(<(?i:(?:img|a) [^>]*|/img|/a)>)");
 	/** 外字注記パターン */
 	final static Pattern gaijiChukiPattern = Pattern.compile("(※［＃.+?］)|(〔.+?〕)|(／″?＼)");
 	/** 前方参照注記パターン ［＃「○○」は～］ 注記内に注記があったら途中までしかマッチしないので外字変換と除外処理をしておく */
@@ -808,7 +809,7 @@ public class AozoraEpub3Converter
 					lineIndent = this.middleBlockIndent;
 				}
 			} else if (this.middleCountLine >= 0) {
-				//画像注記と、タグ (chukiPatternはタグにも一致する。img・brは列を足し、対応しないタグは文字のまま出力されるので数えずに表組みに倒す)
+				//画像注記と、タグ (chukiPatternが一致するタグは img・a だけ。どちらも表組みに倒す。ほかの <…> は文字として上で数えている)
 				if (isImageChukiTag(chukiTag)) this.forceMiddleTable("image");
 				else if (chukiTag.startsWith("<")) this.forceMiddleTable("tag");
 				//地付き・字上げ・大きな文字

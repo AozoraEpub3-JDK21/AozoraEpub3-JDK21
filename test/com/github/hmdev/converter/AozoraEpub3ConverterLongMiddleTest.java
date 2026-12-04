@@ -240,8 +240,10 @@ public class AozoraEpub3ConverterLongMiddleTest
 		assertTrue(bookInfo.isLongMiddleLine(7));
 		assertTrue("改行の注記", bookInfo.isLongMiddleLine(10));
 		assertFalse(bookInfo.isLongMiddleLine(13));
-		assertTrue("brタグの改行", scan("［＃ページの左右中央］", "題<br/>名", "［＃改ページ］").isLongMiddleLine(0));
-		assertTrue("文字のまま出力されるタグ", scan("［＃ページの左右中央］", "題<small>名</small>", "［＃改ページ］").isLongMiddleLine(0));
+		// img・a 以外の <…> は文字のまま出る（<br/> も改行にならず &lt;br/&gt;）。字として数えるので短ければ表組みにしない（internal #86。以前は数えられずに表組みに倒していた）
+		assertFalse("文字のまま出る <br/>", scan("［＃ページの左右中央］", "題<br/>名", "［＃改ページ］").isLongMiddleLine(0));
+		assertFalse("文字のまま出る <small>", scan("［＃ページの左右中央］", "題<small>名</small>", "［＃改ページ］").isLongMiddleLine(0));
+		assertTrue("リンクのタグ", scan("［＃ページの左右中央］", "題<a href=\"https://example.com/\">名</a>", "［＃改ページ］").isLongMiddleLine(0));
 	}
 
 	@Test
