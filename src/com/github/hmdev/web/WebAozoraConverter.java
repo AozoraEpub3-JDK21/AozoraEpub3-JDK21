@@ -2271,7 +2271,7 @@ public class WebAozoraConverter
 			if (endElement != null && node.equals(endElement)) {
 				return;
 			}
-			if (node instanceof TextNode) printBodyText(bw, ((TextNode)node).getWholeText());
+			if (node instanceof TextNode) printTextNode(bw, (TextNode)node);
 			else if (node instanceof Element) {
 				Element elem = (Element)node;
 				if ("br".equals(elem.tagName())) {
@@ -2323,6 +2323,63 @@ public class WebAozoraConverter
 			}
 		}
 	}
+	/** 文字のノードを出力。改行を残す指定（white-space: pre・pre-wrap・pre-line）の下では、
+	 * 文字の中の改行を改行として出す。ほかでは今までどおり改行を消す（printText）。
+	 * 暁は 2026-12 の作り直しで、本文とあらすじを &lt;br&gt; を使わず生の改行と pre-line で書くようになった（internal #88） */
+	private void printTextNode(BufferedWriter bw, TextNode node) throws IOException
+	{
+		String text = node.getWholeText();
+		if (text.indexOf('\n') < 0 && text.indexOf('\r') < 0) { printBodyText(bw, text); return; }
+		WhiteSpace ws = whiteSpaceOf(node.parent());
+		if (ws == WhiteSpace.NORMAL) { printBodyText(bw, text); return; }
+		//p・div などの塊の隣の、改行と空白だけの文字（HTML の字下げ）は今までどおり。塊の側が改行を出す。
+		//ルビなど文中の要素の間の空行は本物の空行なので残す
+		if (text.isBlank() && (isBlockElement(node.previousSibling()) || isBlockElement(node.nextSibling()))) {
+			printBodyText(bw, text); return;
+		}
+		String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
+		for (int i = 0; i < lines.length; i++) {
+			String line = lines[i];
+			//pre-line は改行の前後の半角空白とタブを詰める（CSS の決まり）。全角空白は字下げなので残す
+			if (ws == WhiteSpace.PRE_LINE) line = line.replaceAll("^[ \t]+|[ \t]+$", "");
+			if (i > 0) bw.append('\n');
+			if (!line.isEmpty()) printBodyText(bw, line);
+		}
+	}
+
+	private boolean isBlockElement(Node node)
+	{
+		return node instanceof Element && isBlockNode(node);
+	}
+
+	/** 改行の扱い。NORMAL は改行を空白と同じに扱う（消す） */
+	enum WhiteSpace { NORMAL, PRE, PRE_LINE }
+
+	/** 要素とその先祖が、文字の改行をどう扱うか。近い要素の指定が勝つ。
+	 * 見るのは &lt;pre&gt;・style の white-space・Tailwind の whitespace-* クラス（CSS ファイルは読まない） */
+	static WhiteSpace whiteSpaceOf(Node node)
+	{
+		for (Node n = node; n instanceof Element; n = n.parent()) {
+			Element e = (Element)n;
+			String style = e.attr("style").toLowerCase();
+			Matcher m = WHITE_SPACE_STYLE.matcher(style);
+			String value = null;
+			while (m.find()) value = m.group(1); //後に書いた指定が勝つ
+			if (value == null) {
+				if (e.hasClass("whitespace-pre-line")) value = "pre-line";
+				else if (e.hasClass("whitespace-pre") || e.hasClass("whitespace-pre-wrap")) value = "pre";
+				else if (e.hasClass("whitespace-normal") || e.hasClass("whitespace-nowrap")) value = "normal";
+				else if ("pre".equals(e.tagName()) || "textarea".equals(e.tagName())) value = "pre";
+			}
+			if (value == null) continue;
+			if (value.equals("pre-line")) return WhiteSpace.PRE_LINE;
+			if (value.startsWith("pre") || value.equals("break-spaces")) return WhiteSpace.PRE;
+			return WhiteSpace.NORMAL;
+		}
+		return WhiteSpace.NORMAL;
+	}
+	private static final Pattern WHITE_SPACE_STYLE = Pattern.compile("(?:^|;)\\s*white-space\\s*:\\s*([a-z-]+)");
+
 	/** 前がブロック注記かどうか */
 	private boolean isBlockNode(Node node)
 	{
