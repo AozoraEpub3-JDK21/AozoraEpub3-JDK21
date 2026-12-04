@@ -3439,8 +3439,8 @@ public class WebAozoraConverter
 						}
 					}
 				}
-				if (buf.length() > 0) text = buf.deleteCharAt(0).toString();
 			}
+			if (buf.length() > 0) text = buf.deleteCharAt(0).toString();
 			if (text != null && text.length() > 0) return text;
 		}
 		return null;

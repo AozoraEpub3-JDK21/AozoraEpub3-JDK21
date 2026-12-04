@@ -1378,9 +1378,17 @@ public class AozoraEpub3Converter
 		int srcIdx = lowerTag.indexOf(" "+attr+"=");
 		if (srcIdx == -1) return null;
 		int start = srcIdx+attr.length()+2;
+		while (start < lowerTag.length() && Character.isWhitespace(lowerTag.charAt(start))) start++;
+		if (start >= lowerTag.length()) return null;
 		int end = -1;
 		if (lowerTag.charAt(start) == '"') end = lowerTag.indexOf('"', start+1);
 		else if (lowerTag.charAt(start) == '\'') end = lowerTag.indexOf('\'', start+1);
+		else {
+			// 引用符の無い値は空白か '>' で終わる（<img src=a.png alt=x> の src は a.png）
+			end = start;
+			while (end < lowerTag.length() && lowerTag.charAt(end) != '>' && !Character.isWhitespace(lowerTag.charAt(end))) end++;
+			return tag.substring(start, end);
+		}
 		if (end == -1) { end = lowerTag.indexOf('>', start); start--; }
 		if (end == -1) { end = lowerTag.indexOf(' ', start); start--; }
 		if (end != -1) return tag.substring(start+1, end).trim();
