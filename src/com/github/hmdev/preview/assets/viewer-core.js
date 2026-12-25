@@ -29,7 +29,11 @@ const DEFAULT_SETTINGS = {
 	marginInline: 1.5,
 	tocOpen: true,
 	/** 本の右クリックに「Kindle に送る」を出すか (internal #55)。Kindle を使わない人には要らないので既定は出さない */
-	sendToKindle: false
+	sendToKindle: false,
+	/** 本棚の表示の形・分類・並び順 (viewer-library-view.js。取りうる値もそちら) */
+	libraryView: '', // 空は未選択。棚の冊数で決める
+	libraryGroup: 'none',
+	librarySort: 'modified-desc'
 };
 
 /**
@@ -204,7 +208,7 @@ function cacheElements()
 		'marginBlock', 'marginBlockOut', 'marginInline', 'marginInlineOut',
 		'themeSelect', 'settingsReset', 'pageLeft', 'pageRight',
 		'mainBody', 'libraryToggle', 'libraryView', 'libraryFolderName', 'libraryShelfSelect',
-		'libraryFilter', 'librarySort',
+		'libraryFilter', 'librarySort', 'libraryKind', 'libraryGroup', 'libraryGroupAll', 'libraryViewToggle', 'libraryClear',
 		'libraryReload', 'libraryClose', 'libraryStatus', 'libraryGrid',
 		'libraryDownloadToggle', 'libraryDownload', 'libraryDownloadForm', 'libraryDownloadUrl', 'libraryDownloadGo',
 		'libraryShelfAsk', 'libraryShelfPath', 'libraryShelfUse', 'libraryShelfPick', 'libraryShelfNote', 'libraryDownloadStatus',

@@ -182,9 +182,13 @@ function rankingOpen()
 function toggleRanking(force)
 {
 	const show = (force === undefined) ? !rankingOpen() : force;
+	const changed = show !== rankingOpen();
+	// 一覧は隠すとスクロール位置を失う。控えておき、戻るときに戻す
+	if (changed && show) libraryScrollTop = el.libraryGrid.scrollTop;
 	el.libraryRanking.hidden = !show;
 	el.libraryStatus.hidden = show;
 	el.libraryGrid.hidden = show;
+	if (changed && !show) el.libraryGrid.scrollTop = libraryScrollTop;
 	// 同じボタンで戻る。押された印 (aria-pressed) だけでは、戻るにはもう一度押すと分からなかった (internal #49)
 	// 出していないときの文字と説明は viewer.html のものを使う (2 か所に書くと食い違う)
 	const toggle = el.libraryRankingToggle;

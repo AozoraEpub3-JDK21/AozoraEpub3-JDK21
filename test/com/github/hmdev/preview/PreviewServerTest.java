@@ -230,7 +230,7 @@ public class PreviewServerTest
 		// ALLOWED_ASSETS の更新漏れはビューアーが動かない事故になるので、全ファイルを検証する
 		for (String name : new String[] {"viewer-core.js", "viewer-util.js", "viewer-settings.js",
 			"viewer-toc.js", "viewer-frame.js", "viewer-events.js", "viewer-inspector.js",
-			"viewer-library.js", "viewer-ranking.js"}) {
+			"viewer-library.js", "viewer-library-view.js", "viewer-ranking.js"}) {
 			assertEquals(name, 200, get(base() + "asset/" + name).statusCode());
 		}
 		assertEquals(200, get(base() + "asset/viewer.css").statusCode());
