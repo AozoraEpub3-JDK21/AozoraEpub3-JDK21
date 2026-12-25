@@ -24,17 +24,17 @@ description: AozoraEpub3-JDK21は青空文庫テキストをEPUB 3.3に変換す
 ## ダウンロード
 
 <div style="text-align: center; margin: 2em 0;">
-  <p><strong>最新版:</strong> v1.8.3-jdk21 (2026年12月4日) |
-  <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.8.3-jdk21">リリースノート</a></p>
+  <p><strong>最新版:</strong> v1.9.0-jdk21 (2026年12月25日) |
+  <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.9.0-jdk21">リリースノート</a></p>
 
   <div style="display: inline-block; text-align: center;">
-    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.8.3-jdk21/AozoraEpub3-1.8.3-jdk21.zip" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
+    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.9.0-jdk21/AozoraEpub3-1.9.0-jdk21.zip" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
       📦 Windows版 (ZIP)
     </a>
-    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.8.3-jdk21/AozoraEpub3-1.8.3-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
+    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.9.0-jdk21/AozoraEpub3-1.9.0-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
       🐧 Linux版 (TAR.GZ)
     </a>
-    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.8.3-jdk21/AozoraEpub3-1.8.3-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
+    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.9.0-jdk21/AozoraEpub3-1.9.0-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
       🍎 macOS版 (TAR.GZ)
     </a>
   </div>
@@ -44,15 +44,14 @@ description: AozoraEpub3-JDK21は青空文庫テキストをEPUB 3.3に変換す
 
 ---
 
-## v1.8.3-jdk21 の主な変更
+## v1.9.0-jdk21 の主な変更
 
-- **暁（アカツキ）**: サイトの作り直しで変換できなくなっていた問題を直し、あらすじも取るようにしました
-- **FC2 小説**: あらすじが「感想を読む/書く」になっていた問題を直しました
-- **上書きの変換**: 中止・失敗したときに、前からあった EPUB まで消えていた問題を直しました
-- **表題ページ**: 左右中央にした変換で、表題の前に柱だけの行があると変換が終わらなかった問題を直しました
-- **本文の `<` `>`**: その間の注記（傍点・太字・縦中横など）が変換されなかった問題を直しました
+- **本棚の一覧表示**: 表紙を並べる表示のほかに、1 冊を 1 行で出す「一覧」を選べるようにしました
+- **本棚の分類と絞り込み**: 著者・フォルダ・掲載元でまとめたり、「新着・要確認」などで絞り込んだりできるようにしました（[使い方](usage.html)）
+- **本棚の表示の記憶**: 表示の形・分類・並び順を覚え、本を読んで戻ると前に見ていた所に戻るようにしました
+- **RAR5 の書庫**: 今の WinRAR が標準で作る RAR5 形式の `.rar` を読めるようにしました
 
-変更の一覧は [リリースノート](https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.8.3-jdk21) を参照してください。
+変更の一覧は [リリースノート](https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.9.0-jdk21) を参照してください。
 
 ## v1.8.1-jdk21 の主な変更
 
