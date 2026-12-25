@@ -269,7 +269,9 @@ function buildLibraryItems(books, keepIds)
 	el.libraryClear.hidden = !(el.libraryFilter.value.trim() || el.libraryKind.value !== 'all' || state.libraryShelf >= 0);
 	el.libraryGroupAll.hidden = groups.length === 0;
 	// 1 つでも開いていれば全部畳む。全部畳んであれば全部開く。名前の欄を開いている分類は畳まないので数えない
-	const collapse = groups.some(group => !libraryCollapsed.has(group.id) && !kept(group));
+	// (畳んだ分類が 1 つも無ければ、開くものが無いので「すべて畳む」のまま)
+	const collapse = groups.some(group => !libraryCollapsed.has(group.id) && !kept(group))
+		|| !groups.some(group => libraryCollapsed.has(group.id));
 	el.libraryGroupAll.dataset.action = collapse ? 'collapse' : 'expand';
 	el.libraryGroupAll.textContent = collapse ? 'すべて畳む' : 'すべて開く';
 	if (groups.length === 0) return books.map(book => ({book: book}));
