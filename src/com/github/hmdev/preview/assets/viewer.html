@@ -89,16 +89,16 @@
 			<span>本棚</span>
 			<span id="libraryFolderName" class="sub"></span>
 		</div>
-		<div class="spacer"></div>
 		<!-- 棚が 2 つ以上あるときだけ viewer-library.js が hidden を外す -->
 		<select id="libraryShelfSelect" title="棚" hidden></select>
-		<input id="libraryFilter" type="search" placeholder="書名・著者・ファイル名で絞り込み" autocomplete="off">
-		<select id="librarySort" title="並び順">
-			<option value="modified-desc">更新が新しい順</option>
-			<option value="modified-asc">更新が古い順</option>
-			<option value="title">書名順</option>
-			<option value="creator">著者順</option>
+		<input id="libraryFilter" type="search" placeholder="書名・著者・ファイル名で絞り込み (/)" aria-label="書名・著者・ファイル名で絞り込み" autocomplete="off">
+		<select id="libraryKind" title="絞り込み" aria-label="絞り込み">
+			<option value="all">すべての本</option>
+			<option value="attention">新着・要確認</option>
+			<option value="web">Web から取った本</option>
+			<option value="local">手元の本</option>
 		</select>
+		<div class="spacer"></div>
 		<!-- アプリから開いた本棚だけ viewer-library.js が hidden を外す -->
 		<!-- ランキングを出している間は「← 本棚に戻る」になる (viewer-ranking.js。押して戻ると分からなかった、internal #49) -->
 		<button id="libraryRankingToggle" type="button" title="小説家になろう・カクヨムのランキングから落とす" hidden>ランキング</button>
@@ -176,7 +176,29 @@
 		<div id="rankingStatus" class="note" aria-live="polite"></div>
 		<ol id="rankingList" class="ranking-list"></ol>
 	</div>
-	<div id="libraryStatus" class="library-status"></div>
+	<!-- 件数と、一覧の見せ方 (viewer-library-view.js)。分類・並び順・表示の形は覚える -->
+	<div class="library-subbar">
+		<div id="libraryStatus" class="library-status" role="status"></div>
+		<button id="libraryClear" type="button" hidden>絞り込みを解除</button>
+		<span class="spacer"></span>
+		<button id="libraryGroupAll" type="button" hidden>すべて畳む</button>
+		<label>分類 <select id="libraryGroup">
+			<option value="none">なし</option>
+			<option value="creator">著者</option>
+			<option value="folder">フォルダ</option>
+			<option value="site">掲載元</option>
+		</select></label>
+		<label>並び <select id="librarySort">
+			<option value="modified-desc">更新が新しい順</option>
+			<option value="modified-asc">更新が古い順</option>
+			<option value="title">書名順</option>
+			<option value="creator">著者順</option>
+		</select></label>
+		<div id="libraryViewToggle" class="view-toggle" role="group" aria-label="表示の形">
+			<button type="button" data-view="cover">表紙</button>
+			<button type="button" data-view="list">一覧</button>
+		</div>
+	</div>
 	<div id="libraryGrid" class="library-grid"></div>
 </div>
 
@@ -258,6 +280,7 @@
 <script src="asset/viewer-events.js"></script>
 <script src="asset/viewer-inspector.js"></script>
 <script src="asset/viewer-library.js"></script>
+<script src="asset/viewer-library-view.js"></script>
 <script src="asset/viewer-ranking.js"></script>
 </body>
 </html>

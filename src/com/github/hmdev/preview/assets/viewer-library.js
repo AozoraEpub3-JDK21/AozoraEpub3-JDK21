@@ -21,14 +21,23 @@ const libraryCollator = new Intl.Collator('ja');
 /** 絞り込みを反映するまでの待ち。1 打鍵ごとに全冊を並べ替えるのを避ける (ミリ秒) */
 const LIBRARY_FILTER_DELAY = 150;
 
-/** いま描き終えているカードの枚数。「さらに表示」で増える */
-let libraryShown = 0;
-
 /**
- * 絞り込みと並べ替えを適用した後の本の配列。
+ * 絞り込み・並べ替え・分類を適用した後の、描くものの並び (見出しと本。viewer-library-view.js の buildLibraryItems)。
  * 「さらに表示」で描き足すたびに並べ替え直さないよう持っておく。
  */
-let libraryVisible = [];
+let libraryItems = [];
+
+/** libraryItems のうち、描き終えた個数。「さらに表示」と下までのスクロールで増える */
+let libraryShown = 0;
+
+/** 描き終えた本の冊数 (見出しを数えない) */
+let libraryShownBooks = 0;
+
+/** 絞り込みに合う本の冊数 (畳んだ分類の本も数える) */
+let libraryMatched = 0;
+
+/** 本棚を閉じたときのスクロール位置。開き直したら、見ていた所へ戻す */
+let libraryScrollTop = 0;
 
 /** 絞り込みの待ち合わせタイマー */
 let libraryFilterTimer = 0;
@@ -110,7 +119,7 @@ function bindLibraryEvents()
 		clearTimeout(libraryFilterTimer);
 		libraryFilterTimer = setTimeout(() => renderLibrary(), LIBRARY_FILTER_DELAY);
 	});
-	el.librarySort.addEventListener('change', () => renderLibrary());
+	bindLibraryViewEvents();
 
 	el.libraryShelfSelect.addEventListener('change', () => {
 		state.libraryShelf = Number(el.libraryShelfSelect.value);
@@ -191,6 +200,11 @@ function onLibraryKeyDown(event)
 	}
 	const tag = (event.target && event.target.tagName) ? event.target.tagName.toLowerCase() : '';
 	if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+	if (event.key === '/' && state.libraryOpen && !rankingOpen()) {
+		el.libraryFilter.focus();
+		event.preventDefault();
+		return;
+	}
 	if (event.key === 'l' || event.key === 'L') {
 		toggleLibrary();
 		event.preventDefault();
@@ -262,8 +276,11 @@ async function openLibrary()
 	el.libraryClose.hidden = !state.bookId;
 	// 新しい版は本棚を開くたびに問い合わせる (1 日 1 回の制限はサーバが持つ。タブを開いたままでも次の日に確かめる。PR のゲート2)
 	libraryUpdateChecked = false;
-	// 開くたびに取り直す。変換し直した本の書名・表紙・更新日時を古いまま出さないため
-	await loadLibrary();
+	// 開くたびに取り直す。変換し直した本の書名・表紙・更新日時を古いまま出さないため。
+	// 2 回目からは、描いた枚数とスクロール位置を保つ (本を 1 冊読んで戻るたびに先頭からになると、多い棚では探し直しになる)
+	const again = state.library !== null;
+	if (again) el.libraryGrid.scrollTop = libraryScrollTop;
+	await loadLibrary(again);
 	// ランキングを出したまま本棚を閉じていたら、開き直したときに頼み直す (古い順位を出したままにしない)
 	if (rankingOpen()) loadRanking();
 	// ランキングを出している間は絞り込みを隠している (viewer.css)。隠した欄にフォーカスを置かない
@@ -275,6 +292,8 @@ function closeLibrary()
 	// 棚しか読み込んでいない起動では閉じる先が無い
 	if (!state.bookId) return;
 	state.libraryOpen = false;
+	// 隠すと 0 になるので、先に控える。ランキングを出している間は一覧が隠れていて測れない
+	if (!el.libraryGrid.hidden) libraryScrollTop = el.libraryGrid.scrollTop;
 	el.libraryView.hidden = true;
 	el.mainBody.hidden = false;
 	el.libraryToggle.setAttribute('aria-pressed', 'false');
@@ -311,6 +330,8 @@ async function loadLibrary(keepView)
 	state.libraryCount = library.count;
 	updateLibraryAvailability();
 	buildShelfSelect();
+	// 表示の形を選んでいなければ、冊数で決まる
+	syncLibraryViewInputs();
 	if (keepView) renderLibraryKeepingView();
 	else renderLibrary();
 	// ランキングの「本棚にあります」も付け直す。Web 本棚の場所を聞いてから落とした本は
@@ -321,12 +342,13 @@ async function loadLibrary(keepView)
 /** 描き直しても、描いた枚数・スクロール位置・フォーカスを保つ */
 function renderLibraryKeepingView()
 {
-	const shown = libraryShown;
+	const shown = libraryShownBooks;
 	const top = el.libraryGrid.scrollTop;
 	const active = document.activeElement;
 	const slot = (active && active.closest) ? active.closest('.book-slot') : null;
 	const focusId = slot ? slot.dataset.bookId : null;
 	const focusUpdate = !!(active && active.classList && active.classList.contains('book-update'));
+	const focusGroup = (active && active.classList && active.classList.contains('group-toggle')) ? active.dataset.group : null;
 
 	//開いている名前の欄は、描き直しても残す (打ちかけの名前を消さない。PR のゲート2)。
 	// 作り直さず、その欄 (要素) をそのまま新しいカードへ移す: 打ちかけの値・カーソルと選択・送信中の状態
@@ -339,15 +361,14 @@ function renderLibraryKeepingView()
 		focused: renaming.contains(document.activeElement) ? document.activeElement : null,
 		selection: [renamingInput.selectionStart, renamingInput.selectionEnd, renamingInput.selectionDirection]} : null;
 
-	libraryVisible = visibleLibraryBooks();
-	libraryShown = 0;
-	el.libraryGrid.textContent = '';
+	resetLibraryItems();
+	const visible = libraryItems.filter(item => item.book).map(item => item.book);
 	//「続きを取る」を押した本（状態を持つ本）と、触っていた本（フォーカス・名前の欄）が、並べ替えで描いた範囲の外へ動いたら、そこまで描く
 	//（「更新が古い順」で更新した本は末尾へ動き、描かないとカードも進み具合も消える。マウスで押すとフォーカスが移らない
 	//ブラウザがあるので、フォーカスだけには頼らない。internal #24）
 	let count = Math.max(shown, LIBRARY_PAGE_SIZE);
 	for (const id of [...libraryUpdates.keys(), focusId, renameState ? renameState.id : null]) {
-		const index = id ? libraryVisible.findIndex(b => b.id === id) : -1;
+		const index = id ? visible.findIndex(b => b.id === id) : -1;
 		if (index >= count) count = index + 1;
 	}
 	appendLibraryCards(count);
@@ -372,45 +393,32 @@ function renderLibraryKeepingView()
 		const target = again ? again.querySelector(focusUpdate ? '.book-update' : '.book-card') : null;
 		if (target) target.focus({preventScroll: true});
 	}
+	if (focusGroup) {
+		const toggle = el.libraryGrid.querySelector('.group-toggle[data-group="' + CSS.escape(focusGroup) + '"]');
+		if (toggle) toggle.focus({preventScroll: true});
+	}
 	closeBookMenuIfCardGone();
 }
 
 function clearLibraryGrid()
 {
-	libraryVisible = [];
+	libraryItems = [];
 	libraryShown = 0;
+	libraryShownBooks = 0;
+	libraryMatched = 0;
 	el.libraryGrid.textContent = '';
 	closeBookMenuIfCardGone();
 }
 
-/** 棚の選択・絞り込み・並べ替えを適用した本の配列を返す */
-function visibleLibraryBooks()
+/** 絞り込み・並べ替え・分類をやり直し、一覧を空にする (描くのは appendLibraryCards) */
+function resetLibraryItems()
 {
-	let books = (state.library && state.library.books) ? state.library.books.slice() : [];
-	if (state.libraryShelf >= 0) books = books.filter(book => book.shelf === state.libraryShelf);
-	const keyword = el.libraryFilter.value.trim().toLowerCase();
-	const filtered = keyword ? books.filter(book => libraryHaystack(book).includes(keyword)) : books;
-
-	const order = el.librarySort.value;
-	filtered.sort((a, b) => {
-		switch (order) {
-		case 'modified-asc':
-			return (a.modified || 0) - (b.modified || 0);
-		case 'title':
-			return libraryCollator.compare(a.title || '', b.title || '');
-		case 'creator':
-			// 著者が同じ本は書名で並べる (著者なしは末尾へ)
-			if ((a.creator || '') !== (b.creator || '')) {
-				if (!a.creator) return 1;
-				if (!b.creator) return -1;
-				return libraryCollator.compare(a.creator, b.creator);
-			}
-			return libraryCollator.compare(a.title || '', b.title || '');
-		default:
-			return (b.modified || 0) - (a.modified || 0);
-		}
-	});
-	return filtered;
+	const books = matchedLibraryBooks();
+	libraryMatched = books.length;
+	libraryItems = buildLibraryItems(books);
+	libraryShown = 0;
+	libraryShownBooks = 0;
+	el.libraryGrid.textContent = '';
 }
 
 /** いま見ている範囲 (棚を選んでいればその棚、選んでいなければ全体) の冊数 */
@@ -422,67 +430,87 @@ function shelfScopeCount()
 	return shelf ? shelf.count : 0;
 }
 
-function libraryHaystack(book)
-{
-	return [book.title, book.creator, book.fileName, book.subFolder]
-		.filter(Boolean).join('\n').toLowerCase();
-}
-
-/** 絞り込みと並べ替えをやり直して描き直す。並べ替えはここでしか行わない */
+/** 絞り込みと並べ替えをやり直して、先頭から描き直す */
 function renderLibrary()
 {
-	libraryVisible = visibleLibraryBooks();
-	libraryShown = 0;
-	el.libraryGrid.textContent = '';
+	resetLibraryItems();
 	appendLibraryCards();
+	el.libraryGrid.scrollTop = 0;
 	closeBookMenuIfCardGone();
 }
 
-/** 続きのカードを描き足す (既定は 1 ページぶん)。全部描き切るまで「さらに表示」を出す */
+/** 続きのカードを描き足す (count は本の冊数。既定は 1 ページぶん)。全部描き切るまで「さらに表示」を出す */
 function appendLibraryCards(count)
 {
-	const books = libraryVisible;
-	const upto = Math.min(books.length, libraryShown + (count || LIBRARY_PAGE_SIZE));
-	const fragment = document.createDocumentFragment();
-	for (let i = libraryShown; i < upto; i++) fragment.appendChild(libraryCard(books[i]));
-	el.libraryGrid.appendChild(fragment);
-	libraryShown = upto;
+	const limit = libraryShownBooks + (count || LIBRARY_PAGE_SIZE);
+	const last = el.libraryGrid.querySelector('.library-more');
+	const moreFocused = !!last && last.contains(document.activeElement);
+	if (last) last.remove();
+	const firstNew = libraryShown;
+	// 分類しているときは、いちばん下の区画の続きから
+	const sections = el.libraryGrid.querySelectorAll('.book-cards');
+	let target = sections.length ? sections[sections.length - 1] : el.libraryGrid;
+	// 見出しは冊数に数えない。全部畳んだときに、見出しを途中で打ち切らないため
+	while (libraryShown < libraryItems.length) {
+		const item = libraryItems[libraryShown];
+		if (item.book && libraryShownBooks >= limit) break;
+		if (item.group) {
+			const section = libraryGroupSection(item.group);
+			el.libraryGrid.appendChild(section);
+			target = section.querySelector('.book-cards');
+		} else {
+			target.appendChild(libraryCard(item.book));
+			libraryShownBooks++;
+		}
+		libraryShown++;
+	}
 
 	// 分母は「いま見ている棚」の冊数。棚を選んでいるときに棚全体の冊数と混ぜない
 	const total = shelfScopeCount();
-	if (books.length === 0) {
-		showLibraryStatus(total === 0 ? 'この棚に EPUB がありません' : '絞り込みに一致する本がありません');
+	if (libraryMatched === 0) {
+		showLibraryStatus(libraryEmptyMessage(total));
 		return;
 	}
 	// 何冊を隠しているかを必ず出す。黙って打ち切ると「全部出ている」と読めてしまう。
 	// 絞り込み中は「一致した冊数」と「棚の冊数」を混ぜない
-	const filtered = (books.length !== total);
-	const remaining = books.length - libraryShown;
+	const filtered = (libraryMatched !== total);
+	let remaining = 0;
+	for (let i = libraryShown; i < libraryItems.length; i++) if (libraryItems[i].book) remaining++;
+	const folded = libraryMatched - libraryShownBooks - remaining;
 	let message;
 	if (remaining > 0) {
-		message = books.length + ' 冊中 ' + libraryShown + ' 冊を表示';
+		message = libraryMatched + ' 冊中 ' + libraryShownBooks + ' 冊を表示';
 		if (filtered) message += ' (棚全体は ' + total + ' 冊)';
 	} else {
-		message = filtered ? books.length + ' 冊 / 全 ' + total + ' 冊' : '全 ' + total + ' 冊';
+		message = filtered ? libraryMatched + ' 冊 / 全 ' + total + ' 冊' : '全 ' + total + ' 冊';
 	}
-	showLibraryStatus(message, remaining > 0 ? remaining : 0);
+	if (folded > 0) message += '・畳んだ分類に ' + folded + ' 冊';
+	showLibraryStatus(message);
+	if (remaining > 0) el.libraryGrid.appendChild(libraryMoreButton(remaining));
+	// 押したボタンは消えるので、描き足した最初の本へフォーカスを移す
+	if (moreFocused) {
+		const next = libraryItems.slice(firstNew).find(item => item.book);
+		const slot = next && librarySlotOf(next.book.id);
+		if (slot) slot.querySelector('.book-card').focus();
+	}
 }
 
-/**
- * 状態表示。残り冊数を渡すと「さらに表示」ボタンを添える。
- * @param {string} message 状態の文言
- * @param {number} [remaining] まだ描いていない冊数
- */
-function showLibraryStatus(message, remaining)
+function showLibraryStatus(message)
 {
 	el.libraryStatus.textContent = message;
-	if (!remaining) return;
+}
+
+/** 一覧の末尾に置く「さらに表示」 */
+function libraryMoreButton(remaining)
+{
+	const box = document.createElement('div');
+	box.className = 'library-more';
 	const more = document.createElement('button');
 	more.type = 'button';
-	more.className = 'more';
 	more.textContent = 'さらに表示 (残り ' + remaining + ' 冊)';
 	more.addEventListener('click', () => appendLibraryCards());
-	el.libraryStatus.append(' ', more);
+	box.appendChild(more);
+	return box;
 }
 
 /**
@@ -568,11 +596,11 @@ function libraryBookButton(book)
 		// 壊れた画像・未対応形式では 404 が返る。1 冊ぶん絵が出ないだけで棚は使える
 		image.addEventListener('error', () => {
 			image.remove();
-			cover.appendChild(coverPlaceholder(book));
+			fillEmptyCover(cover, book);
 		});
 		cover.appendChild(image);
 	} else {
-		cover.appendChild(coverPlaceholder(book));
+		fillEmptyCover(cover, book);
 	}
 
 	const title = document.createElement('div');
@@ -580,25 +608,31 @@ function libraryBookButton(book)
 	title.textContent = book.title || book.fileName;
 
 	const creator = document.createElement('div');
-	creator.className = 'book-sub';
+	creator.className = 'book-sub book-author';
 	creator.textContent = book.creator || '';
 
 	const meta = document.createElement('div');
 	meta.className = 'book-meta';
-	meta.textContent = formatDateTime(book.modified) + ' · ' + formatBytes(book.size);
+	// 一覧では日付だけを出す (viewer.css)。時刻と大きさは tooltip にもある
+	const when = formatDateTime(book.modified);
+	const rest = document.createElement('span');
+	rest.className = 'rest';
+	rest.textContent = when.slice(10) + ' · ' + formatBytes(book.size);
+	meta.append(when.slice(0, 10), rest);
 
 	card.append(cover, title, creator);
 	// 棚の下にフォルダを切っている場合、同じ書名の本を見分けられるようにする
 	if (book.subFolder) {
 		const where = document.createElement('div');
-		where.className = 'book-sub';
+		where.className = 'book-sub book-folder';
 		where.textContent = '📁 ' + book.subFolder;
 		card.appendChild(where);
 	}
 	card.appendChild(meta);
 	// 一覧に出していない情報 (置き場所・ファイル名) は tooltip で補う
 	card.title = [book.title || book.fileName, book.creator,
-		(book.subFolder ? book.subFolder + '/' : '') + book.fileName].filter(Boolean).join('\n');
+		(book.subFolder ? book.subFolder + '/' : '') + book.fileName,
+		when + ' · ' + formatBytes(book.size)].filter(Boolean).join('\n');
 	return card;
 }
 
@@ -686,6 +720,7 @@ function setLibraryUpdate(bookId, update)
 	if (bookMenu && bookMenu.bookId === bookId) refreshBookMenu();
 	const slot = el.libraryGrid.querySelector('.book-slot[data-book-id="' + CSS.escape(bookId) + '"]');
 	if (slot) paintLibraryUpdate(slot, update);
+	refreshGroupAttention(bookId);
 }
 
 function paintLibraryUpdate(slot, update)
@@ -720,14 +755,19 @@ function paintLibraryUpdate(slot, update)
 	status.dataset.state = update.state === 'checked' && (update.newEpisodes > 0 || update.revisedEpisodes > 0) ? 'checked-new' : update.state;
 }
 
-/** 表紙が無い本の代わりに置く箱。書名の 1 文字目を出す */
-function coverPlaceholder(book)
+/** 表紙が無い本に、書名と著者を組んだ仮の表紙を出す。色は著者ごと (書名はカードの下にもあるので、読み上げない) */
+function fillEmptyCover(cover, book)
 {
-	const box = document.createElement('div');
-	box.className = 'cover-none';
-	const label = book.title || book.fileName || '';
-	box.textContent = label ? Array.from(label)[0] : '本';
-	return box;
+	cover.classList.add('is-empty');
+	cover.dataset.tone = String(libraryTone(book));
+	cover.setAttribute('aria-hidden', 'true');
+	const title = document.createElement('div');
+	title.className = 'cover-title';
+	title.textContent = book.title || book.fileName || '本';
+	const author = document.createElement('div');
+	author.className = 'cover-author';
+	author.textContent = book.creator || '';
+	cover.append(title, author);
 }
 
 /**
@@ -1740,6 +1780,8 @@ async function checkAllBooks()
 			if (result === 'found') found++;
 			else if (result === 'failed') failed++;
 		}
+		// 「新着・要確認」で絞っているなら、確かめた結果で出し直す
+		if (el.libraryKind.value === 'attention') renderLibraryKeepingView();
 		// 確かめられなかった本があるときは「新着は無い」と言い切らない (PR の codex)
 		let summary = found ? '新着のある本: ' + found + ' 冊 (⟳ で取れます)' : (failed ? '' : '新着のある本はありません');
 		if (failed) summary += (summary ? '・' : '') + '確かめられなかった本: ' + failed + ' 冊';

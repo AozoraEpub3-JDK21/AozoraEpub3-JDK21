@@ -87,6 +87,7 @@ function syncSettingsInputs()
 	el.marginInline.value = state.settings.marginInline;
 	el.themeSelect.value = state.settings.theme;
 	el.sendToKindleEnabled.checked = !!state.settings.sendToKindle;
+	syncLibraryViewInputs();
 	updateSettingsOutputs();
 }
 

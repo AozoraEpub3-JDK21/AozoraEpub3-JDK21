@@ -465,8 +465,9 @@ details.css-file > summary { cursor: pointer; font-size: 12px; padding: 4px 0; }
 	border: 1px solid var(--border);
 	border-radius: 6px;
 	height: 28px;
-	width: 240px;
-	max-width: 45vw;
+	flex: 1 1 240px;
+	min-width: 0;
+	max-width: 420px;
 	padding: 0 8px;
 	font-size: 13px;
 	font-family: inherit;
@@ -654,44 +655,57 @@ details.css-file > summary { cursor: pointer; font-size: 12px; padding: 4px 0; }
 /* display を指定した要素は hidden の属性が効かなくなるので、明示する */
 .library-ranking[hidden], .library-status[hidden], .library-grid[hidden] { display: none; }
 /* ランキングを出している間は、本の一覧にだけ効く操作 (絞り込み・並び順・棚・新着・一覧の更新) を隠す (viewer-ranking.js の toggleRanking。internal #49) */
-.library.ranking-open #libraryFilter, .library.ranking-open #librarySort, .library.ranking-open #libraryShelfSelect,
+.library.ranking-open #libraryFilter, .library.ranking-open #libraryKind, .library.ranking-open #libraryShelfSelect,
+.library.ranking-open .library-subbar,
 .library.ranking-open #libraryCheckAll, .library.ranking-open #libraryReload { display: none; }
 
-.library-status {
+/* 件数 (左) と、一覧の見せ方 (右) */
+.library-subbar {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	flex-wrap: wrap;
+	gap: 6px 10px;
 	flex: 0 0 auto;
-	padding: 6px 12px;
+	padding: 5px 12px;
 	font-size: 12px;
 	color: var(--text-sub);
+	border-bottom: 1px solid var(--border);
 }
-
-/* 「さらに表示 (残り N 冊)」。角ボタン (.icon) ではなく文言主体の見た目にする */
-.library-status .more {
-	background: var(--surface-2);
-	color: var(--text);
+.library-subbar .spacer { flex: 1 1 auto; }
+.library-subbar label { display: inline-flex; align-items: center; gap: 4px; }
+.library-subbar button, .library-more button {
+	height: 26px;
+	padding: 0 10px;
 	border: 1px solid var(--border);
 	border-radius: 6px;
-	height: 24px;
-	padding: 0 10px;
+	background: var(--surface);
+	color: var(--text);
 	font: inherit;
 	font-size: 12px;
 	cursor: pointer;
 }
-
-.library-status .more:hover { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.library-subbar button:hover, .library-more button:hover { border-color: var(--accent); }
+.library-subbar button[hidden] { display: none; }
+.view-toggle { display: inline-flex; }
+.view-toggle button:first-child { border-radius: 6px 0 0 6px; }
+.view-toggle button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.view-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.library :is(button, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .library-grid {
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow: auto;
 	align-content: start;
+	padding: 8px 12px 16px;
+}
+/* 分類しているときは、区画ごとの .book-cards が同じ並べ方をする */
+.library-grid:not(.grouped), .book-cards {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
 	gap: 14px;
-	padding: 4px 12px 16px;
 }
+.library-grid.grouped { padding-top: 0; }
 
 .book-card {
 	display: flex;
@@ -826,8 +840,6 @@ details.css-file > summary { cursor: pointer; font-size: 12px; padding: 4px 0; }
 .book-rename-form .note { flex: 1 1 100%; font-size: 11px; color: var(--danger); min-height: 0; }
 
 .book-update-status {
-	/* 2 行ぶんを先に取っておく（状態が出たときにカードの背が変わって列が揃わなくならないように） */
-	min-height: calc(2em * 1.35);
 	font-size: 11px;
 	line-height: 1.35;
 	color: var(--text-sub);
@@ -838,8 +850,10 @@ details.css-file > summary { cursor: pointer; font-size: 12px; padding: 4px 0; }
 	overflow: hidden;
 	overflow-wrap: anywhere;
 }
+/* 何も無い本では場所を取らない (先に 2 行ぶん取っておくと、本の多い棚で段ごとに空きができる) */
+.book-update-status:empty { display: none; }
 .book-update-status[data-state="checked-new"] { color: var(--accent); font-weight: bold; }
-#libraryCheckAll {
+#libraryCheckAll, #libraryRankingToggle {
 	height: 28px;
 	padding: 0 10px;
 	border: 1px solid var(--border);
@@ -850,7 +864,7 @@ details.css-file > summary { cursor: pointer; font-size: 12px; padding: 4px 0; }
 	font-size: 12px;
 	cursor: pointer;
 }
-#libraryCheckAll[hidden] { display: none; }
+#libraryCheckAll[hidden], #libraryRankingToggle[hidden] { display: none; }
 #libraryCheckAll:disabled { opacity: 0.6; cursor: progress; }
 .book-update-status[data-state="failed"],
 .book-update-status[data-state="checkFailed"],
@@ -900,14 +914,36 @@ details.css-file > summary { cursor: pointer; font-size: 12px; padding: 4px 0; }
 	object-fit: contain;
 }
 
-.cover-none {
-	font-size: 30px;
-	color: var(--text-sub);
+/* 表紙の無い本の仮の表紙。背の色は著者ごと (viewer-library-view.js の libraryTone) */
+.book-card .cover.is-empty {
+	--spine: #b0704a;
+	flex-direction: column;
+	align-items: stretch;
+	justify-content: space-between;
+	padding: 10px 8px 8px 10px;
+	border-left: 5px solid var(--spine);
+	background: color-mix(in srgb, var(--spine) 16%, var(--surface-2));
 }
+.cover.is-empty[data-tone="1"] { --spine: #5b8a62; }
+.cover.is-empty[data-tone="2"] { --spine: #4f7fae; }
+.cover.is-empty[data-tone="3"] { --spine: #8a6bb0; }
+.cover.is-empty[data-tone="4"] { --spine: #b3596f; }
+.cover.is-empty[data-tone="5"] { --spine: #9a8a3c; }
+.cover-title {
+	display: -webkit-box;
+	-webkit-line-clamp: 6;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	font-size: 12px;
+	font-weight: bold;
+	line-height: 1.45;
+}
+.cover-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--text-sub); }
 
 .book-title {
 	display: -webkit-box;
-	-webkit-line-clamp: 2;
+	-webkit-line-clamp: 3;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 	font-size: 12.5px;
@@ -924,6 +960,95 @@ details.css-file > summary { cursor: pointer; font-size: 12px; padding: 4px 0; }
 }
 
 .book-meta { font-variant-numeric: tabular-nums; }
+
+/* ---- 分類の見出しと、表示の形 (viewer-library-view.js)。上のカードの指定を上書きするので、後ろに置く ---- */
+
+/* 見出しは、その分類を見ている間、上に貼り付く。押すと畳む・開く */
+.book-section { margin-bottom: 10px; }
+.book-section.folded { margin-bottom: 0; }
+.book-section.folded .book-group { margin-bottom: 0; }
+.book-group { position: sticky; top: 0; z-index: 2; margin: 0 0 6px; background: var(--bg); font-size: 13px; }
+.group-toggle {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	width: 100%;
+	padding: 7px 8px 5px;
+	border: 0;
+	border-bottom: 1px solid var(--border);
+	background: transparent;
+	color: var(--text);
+	font: inherit;
+	font-weight: bold;
+	text-align: left;
+	cursor: pointer;
+}
+.group-toggle::before { content: '▾'; flex: 0 0 1em; color: var(--text-sub); }
+.group-toggle[aria-expanded="false"]::before { content: '▸'; }
+.group-toggle:hover { background: var(--surface-2); }
+.library .group-toggle:focus-visible { outline-offset: -2px; }
+.group-toggle .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-toggle .count { flex: 0 0 auto; font-size: 11px; font-weight: normal; color: var(--text-sub); }
+.group-toggle .attention { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--accent); }
+.library-more { grid-column: 1 / -1; padding: 10px 0; text-align: center; }
+
+/* ✎ は触れたときだけ出す (右クリックのメニューにもある)。⟳ は Web から取った本の目印を兼ねるので、出したままにする */
+@media (hover: hover) {
+	.book-rename { opacity: 0; }
+	.book-slot:hover .book-rename, .book-slot:focus-within .book-rename { opacity: 1; }
+}
+
+/* 分類で分かっている著者・フォルダは繰り返さない */
+.library-grid[data-group="creator"] .book-section:not(.mixed) .book-author,
+.library-grid[data-group="folder"] .book-folder { display: none; }
+
+/* 一覧: 1 冊 1 行。進み具合は、出たときだけ下の行に出す */
+.library-grid[data-view="list"]:not(.grouped), .library-grid[data-view="list"] .book-cards { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.library-grid[data-view="list"] { --col-author: minmax(0, 2fr); --col-folder: 0px; }
+.library-grid[data-view="list"].has-folders { --col-folder: minmax(0, 1.5fr); }
+.library-grid[data-view="list"][data-group="folder"] { --col-folder: 0px; }
+.library-grid[data-view="list"][data-group="creator"] .book-section:not(.mixed) { --col-author: 0px; }
+.library-grid[data-view="list"] .book-slot {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 28px 28px;
+	align-items: center;
+	gap: 0 4px;
+	padding: 1px 0;
+	border-bottom: 1px solid var(--border);
+}
+.library-grid[data-view="list"] .book-card {
+	display: grid;
+	grid-column: 1;
+	grid-template-columns: 27px minmax(0, 6fr) var(--col-author) var(--col-folder) 6.5em;
+	align-items: center;
+	gap: 0 10px;
+	padding: 3px 8px;
+	border-color: transparent;
+	border-radius: 4px;
+	background: transparent;
+}
+.library-grid[data-view="list"] .book-card:hover { background: var(--surface); box-shadow: none; }
+.library-grid[data-view="list"] .book-card.current { border-color: var(--accent); }
+.library-grid[data-view="list"] .cover { grid-column: 1; }
+.library-grid[data-view="list"] .cover.is-empty { padding: 0; }
+.library-grid[data-view="list"] .cover.is-empty > * { display: none; }
+.library-grid[data-view="list"] .book-title { grid-column: 2; -webkit-line-clamp: 2; }
+.library-grid[data-view="list"] .book-author { grid-column: 3; }
+.library-grid[data-view="list"] .book-folder { grid-column: 4; }
+.library-grid[data-view="list"] .book-meta { grid-column: 5; text-align: right; }
+.library-grid[data-view="list"] .book-meta .rest { display: none; }
+.library-grid[data-view="list"] :is(.book-rename, .book-update) { position: static; grid-row: 1; box-shadow: none; border-color: transparent; background: transparent; }
+.library-grid[data-view="list"] .book-rename { grid-column: 2; }
+.library-grid[data-view="list"] .book-update { grid-column: 3; }
+.library-grid[data-view="list"] .book-update-status { grid-column: 1 / -1; grid-row: 2; padding: 0 8px 3px 46px; }
+.library-grid[data-view="list"] .book-update-anyway { position: static; grid-column: 1 / -1; grid-row: 3; justify-self: start; margin: 0 0 4px 46px; box-shadow: none; }
+.library-grid[data-view="list"] .book-rename-form { grid-column: 1 / -1; padding: 0 8px 6px 46px; }
+
+/* 狭い窓の一覧: フォルダと日付を省く */
+@media (max-width: 700px) {
+	.library-grid[data-view="list"] .book-card { grid-template-columns: 27px minmax(0, 3fr) var(--col-author); }
+	.library-grid[data-view="list"] :is(.book-folder, .book-meta) { display: none; }
+}
 
 /* ------------------------------------------------------------------ フッタ */
 

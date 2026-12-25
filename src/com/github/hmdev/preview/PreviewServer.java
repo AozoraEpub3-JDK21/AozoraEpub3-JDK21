@@ -59,6 +59,7 @@ public class PreviewServer implements AutoCloseable
 		"viewer-events.js",
 		"viewer-inspector.js",
 		"viewer-library.js",
+		"viewer-library-view.js",
 		"viewer-ranking.js"
 	};
 

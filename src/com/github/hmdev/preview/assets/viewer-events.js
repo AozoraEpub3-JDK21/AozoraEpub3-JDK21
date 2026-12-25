@@ -84,8 +84,9 @@ function bindEvents()
 	});
 
 	el.settingsReset.addEventListener('click', () => {
-		// 目次の開閉と「Kindle に送る」は見た目の設定ではないので、既定に戻さない
-		const keep = {tocOpen: state.settings.tocOpen, sendToKindle: state.settings.sendToKindle};
+		// 目次の開閉・「Kindle に送る」・本棚の見せ方は本文の見た目の設定ではないので、既定に戻さない
+		const keep = {tocOpen: state.settings.tocOpen, sendToKindle: state.settings.sendToKindle,
+			libraryView: state.settings.libraryView, libraryGroup: state.settings.libraryGroup, librarySort: state.settings.librarySort};
 		state.settings = Object.assign({}, DEFAULT_SETTINGS, keep);
 		applyDefaultFontIfUnset();
 		el.fontSelect.value = state.settings.fontFamily;

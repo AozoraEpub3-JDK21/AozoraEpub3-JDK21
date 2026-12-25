@@ -303,6 +303,11 @@ same work can be fetched again with +. Where there is no trash, nothing is remov
 file would be deleted instead of recycled (network drives, removable drives such as USB sticks, SUBST drives or links
 to another drive, very long paths) are not removed. If the Recycle Bin is turned off or the book is larger than it
 allows, Windows deletes the file outright.
+With many books, change how the library looks with the controls above it: "表紙" (covers) or "一覧" (one book per
+line), and "分類" to group by author, folder or source site (click a group heading to fold it; authors with a single
+book share one group). A library of 100 books or more opens as a list unless you have chosen. You can narrow it to new
+or failed updates ("新着・要確認"), books taken from the web, or local books; in the text filter, words separated by
+spaces must all match (press `/` to jump to it). The view, grouping and order are remembered; the filters are not.
 "ランキング" in the header lists Shōsetsuka ni Narō and Kakuyomu works by period (daily to all-time) and genre;
 "落とす" on a card fetches the work the same way as + ("本棚にあります" marks works already on the shelf).
 Narō's order follows current points, so it can differ slightly from the site's ranking pages. Kakuyomu shows
