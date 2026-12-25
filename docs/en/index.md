@@ -21,17 +21,17 @@ description: AozoraEpub3-JDK21 converts Aozora Bunko text to EPUB 3.3. Java 21‚Ä
 ## AozoraEpub3-JDK21 Download
 
 <div style="text-align: center; margin: 2em 0;">
-  <p><strong>Latest: </strong> v1.8.3-jdk21 (December 4, 2026) |
-  <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.8.3-jdk21">Release Notes</a></p>
+  <p><strong>Latest: </strong> v1.9.0-jdk21 (December 25, 2026) |
+  <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.9.0-jdk21">Release Notes</a></p>
 
   <div style="display: inline-block; text-align: center;">
-    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.8.3-jdk21/AozoraEpub3-1.8.3-jdk21.zip" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
+    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.9.0-jdk21/AozoraEpub3-1.9.0-jdk21.zip" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
       üì¶ Windows (ZIP)
     </a>
-    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.8.3-jdk21/AozoraEpub3-1.8.3-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
+    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.9.0-jdk21/AozoraEpub3-1.9.0-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
       üêß Linux (TAR.GZ)
     </a>
-    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.8.3-jdk21/AozoraEpub3-1.8.3-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
+    <a href="https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/download/v1.9.0-jdk21/AozoraEpub3-1.9.0-jdk21.tar.gz" class="btn" style="display: inline-block; margin: 10px; padding: 12px 24px;">
       üçé macOS (TAR.GZ)
     </a>
   </div>
@@ -41,15 +41,14 @@ description: AozoraEpub3-JDK21 converts Aozora Bunko text to EPUB 3.3. Java 21‚Ä
 
 ---
 
-## What's New in v1.8.3-jdk21
+## What's New in v1.9.0-jdk21
 
-- **Akatsuki**: works convert again after the site's redesign, and the synopsis is now included
-- **FC2 Novel**: the synopsis no longer comes out as the comment button text
-- **Overwriting an EPUB**: cancelling or failing a conversion no longer deletes the existing EPUB
-- **Title page**: with the title page centred, a running-head-only line before the title no longer makes the conversion run forever
-- **`<` and `>` in the text**: annotations between them (emphasis dots, bold, tate-chu-yoko and so on) are now converted
+- **Library list view**: besides the grid of covers, the library can now show one book per line
+- **Library grouping and filters**: group books by author, folder or source site, and narrow them to new or failed updates and more ([usage](usage.html))
+- **The library remembers its view**: the view, grouping and order are kept, and closing a book returns you to where you were
+- **RAR5 archives**: `.rar` files in the RAR5 format, the default in current WinRAR, can now be read
 
-See the [release notes](https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.8.3-jdk21) for the full list.
+See the [release notes](https://github.com/AozoraEpub3-JDK21/AozoraEpub3-JDK21/releases/tag/v1.9.0-jdk21) for the full list.
 
 ## What's New in v1.8.1-jdk21
 
