@@ -19,9 +19,9 @@
 | クラス数 | 約 50 |
 | 1500 行超の巨大クラス | 5 本（合計 14,040 行 ≒ 全体の 63%） |
 | Java toolchain | 21（25 互換ターゲット） |
-| Gradle | 9.8.2 |
+| Gradle | 9.9.4 |
 | テストフレームワーク | JUnit 4.13.2 |
-| 主要依存 | Velocity 2.4.1 / JSoup 1.23.2 / Commons Compress 1.28 / Junrar 7.6.1 / Batik 1.20 / SLF4J 2.0.17 |
+| 主要依存 | Velocity 2.5 / JSoup 1.24.1 / Commons Compress 1.28 / Junrar 8.1.2 / Batik 1.20 / SLF4J 2.0.20 |
 
 ### 1.2 巨大クラス（責務集中の箇所）
 

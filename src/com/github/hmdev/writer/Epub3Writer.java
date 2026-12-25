@@ -319,6 +319,8 @@ public class Epub3Writer
 	
 	/** Velocity初期化（ファイルシステム優先、JAR内リソース代替） */
 	private void initVelocity() {
+		// Velocity 2.5 は、次の版で変わる設定 (runtime.strict_math など) の警告を既定で出す。
+		// 利用者には直せず、変換のたびに画面に出るので止める
 		Path templateDir = Path.of(templatePath);
 		if (Files.isDirectory(templateDir)) {
 			// ファイルシステムにテンプレートがある場合
@@ -327,6 +329,7 @@ public class Epub3Writer
 			p.setProperty("resource.loader.file.class", "org.apache.velocity.runtime.resource.loader.FileResourceLoader");
 			p.setProperty("resource.loader.file.path", templatePath);
 			p.setProperty("resource.loader.file.cache", "false");
+			p.setProperty("runtime.deprecation.warn", "false");
 			Velocity.init(p);
 		} else {
 			// JAR内リソースから読み込み
@@ -334,6 +337,7 @@ public class Epub3Writer
 			p.setProperty("resource.loaders", "class");
 			p.setProperty("resource.loader.class.class", "org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader");
 			p.setProperty("resource.loader.class.cache", "false");
+			p.setProperty("runtime.deprecation.warn", "false");
 			Velocity.init(p);
 		}
 	}
