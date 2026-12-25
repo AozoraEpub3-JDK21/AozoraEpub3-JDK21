@@ -6,11 +6,11 @@
 
 ### 改善
 
-- **RAR5 の書庫:** 今の WinRAR が既定で作る RAR5 形式の `.rar` を読めるようになりました。これまでは RAR4 までで、RAR5 は「書庫が読み込めませんでした」になっていました。
+- **RAR5 の書庫:** RAR5 形式の `.rar`（今の WinRAR が標準で作る形式）を読めるようになりました。これまでは「書庫が読み込めませんでした」になっていました。
 
 ### その他
 
-- ライブラリを更新しました（junrar 8.1.2、jsoup 1.24.1、Velocity 2.5、FlatLaf 3.8、commonmark 0.33.0、commons-lang3 3.22.0、SLF4J 2.0.20）。ビルドは Gradle 9.9.4 です。
+- 依存ライブラリ（junrar 8.1.2、jsoup 1.24.1、Velocity 2.5、FlatLaf 3.8、commonmark 0.33.0、commons-lang3 3.22.0、SLF4J 2.0.20）とビルドに使う Gradle（9.9.4）を更新しました。
 
 ---
 
