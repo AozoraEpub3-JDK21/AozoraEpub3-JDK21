@@ -342,8 +342,9 @@ async function loadLibrary(keepView)
 /**
  * 描き直しても、描いた枚数・スクロール位置・フォーカスを保つ
  * @param {string} [openedGroup] いま開いた分類の id。その中の本まで描く
+ * @param {string} [showId] この本までは描く
  */
-function renderLibraryKeepingView(openedGroup)
+function renderLibraryKeepingView(openedGroup, showId)
 {
 	// 読み込めていないときに描くと、失敗の文が「EPUB がありません」に変わってしまう
 	if (!state.library) return;
@@ -377,7 +378,7 @@ function renderLibraryKeepingView(openedGroup)
 	let count = Math.max(shown, LIBRARY_PAGE_SIZE);
 	// 新着を確かめただけの本 (確かめている途中も) は数えない (全冊を確かめた後は、描き直すたびに全冊を描くことになる)
 	const pressed = [...libraryUpdates].filter(([, update]) => !update.checking && update.state !== 'checked' && update.state !== 'checkFailed').map(([id]) => id);
-	for (const id of [...pressed, focusId, ...renames.map(rename => rename.id)]) {
+	for (const id of [...pressed, focusId, showId, ...renames.map(rename => rename.id)]) {
 		const index = position.has(id) ? position.get(id) : -1;
 		if (index >= count) count = index + 1;
 	}
@@ -1420,11 +1421,13 @@ function openRenameForm(slot, book, focus = true)
 			const renamed = (state.library && state.library.books || []).find(b => b.subFolder === book.subFolder && b.shelf === book.shelf
 				&& baseNameOf(b.fileName) === input.value);
 			// 名前を変えると ID も変わる。新着・失敗の状態を引き継ぐ (「新着・要確認」から消えないように)
+			// 更新の途中の状態は引き継がない (終わりは元の ID に書かれるので、新しい ID が更新中のまま固まる)
 			const update = libraryUpdates.get(book.id);
-			if (renamed && renamed.id !== book.id && update && !update.checking) {
+			const busy = update && (update.state === 'queued' || update.state === 'running');
+			if (renamed && renamed.id !== book.id && update && !busy) {
 				libraryUpdates.delete(book.id);
 				if (!libraryUpdates.has(renamed.id)) libraryUpdates.set(renamed.id, update);
-				renderLibraryKeepingView();
+				renderLibraryKeepingView(undefined, renamed.id);
 			}
 			const renamedSlot = renamed && el.libraryGrid.querySelector('.book-slot[data-book-id="' + CSS.escape(renamed.id) + '"]');
 			const line = renamedSlot && renamedSlot.querySelector('.book-update-status');

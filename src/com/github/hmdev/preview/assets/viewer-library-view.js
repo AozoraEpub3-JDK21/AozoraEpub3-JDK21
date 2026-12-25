@@ -82,10 +82,10 @@ function bindLibraryViewEvents()
 	el.libraryKind.addEventListener('change', () => renderLibrary());
 
 	el.libraryGroupAll.addEventListener('click', () => {
-		const groups = libraryGroupsOf(matchedLibraryBooks());
-		// 1 つでも開いていれば全部畳む。全部畳んであれば全部開く。名前の欄を開いている分類は畳まないので数えない
-		const collapse = groups.some(group => !libraryCollapsed.has(group.id) && !libraryGroupRenameForm(group.id));
-		for (const group of groups) {
+		// いま出ている分類に、ボタンの文字のとおりにする。押したときに数え直すと、描いた後に名前の欄を開け閉めしただけで
+		// 文字と逆に動く
+		const collapse = el.libraryGroupAll.dataset.action === 'collapse';
+		for (const group of libraryItems.filter(item => item.group).map(item => item.group)) {
 			if (!collapse) libraryCollapsed.delete(group.id);
 			else if (!libraryGroupRenameForm(group.id)) libraryCollapsed.add(group.id);
 		}
@@ -268,7 +268,10 @@ function buildLibraryItems(books, keepIds)
 	el.libraryGrid.classList.toggle('has-folders', books.some(book => book.subFolder));
 	el.libraryClear.hidden = !(el.libraryFilter.value.trim() || el.libraryKind.value !== 'all' || state.libraryShelf >= 0);
 	el.libraryGroupAll.hidden = groups.length === 0;
-	el.libraryGroupAll.textContent = groups.some(group => !libraryCollapsed.has(group.id) && !kept(group)) ? 'すべて畳む' : 'すべて開く';
+	// 1 つでも開いていれば全部畳む。全部畳んであれば全部開く。名前の欄を開いている分類は畳まないので数えない
+	const collapse = groups.some(group => !libraryCollapsed.has(group.id) && !kept(group));
+	el.libraryGroupAll.dataset.action = collapse ? 'collapse' : 'expand';
+	el.libraryGroupAll.textContent = collapse ? 'すべて畳む' : 'すべて開く';
 	if (groups.length === 0) return books.map(book => ({book: book}));
 	const items = [];
 	for (const group of groups) {
