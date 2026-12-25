@@ -17,7 +17,7 @@ distribution. AozoraEpub3.jar contains every library listed here.
    - commons-collections4 4.6.0
    - commons-compress 1.28.0
    - commons-io 2.20.0
-   - commons-lang3 3.21.0
+   - commons-lang3 3.22.0
    - commons-logging 1.3.0
 
    Copyright: The Apache Software Foundation
@@ -28,9 +28,9 @@ distribution. AozoraEpub3.jar contains every library listed here.
 --------------------------------------------------------------------------------
 
 2. Apache Velocity
-   - velocity-engine-core 2.4.1
+   - velocity-engine-core 2.5
 
-   Copyright: 2000-2024 The Apache Software Foundation
+   Copyright: 2000-2026 The Apache Software Foundation
    License: Apache License 2.0
    URL: https://velocity.apache.org/
    License File: LICENSE/apache-2.0.txt
@@ -86,9 +86,9 @@ distribution. AozoraEpub3.jar contains every library listed here.
 --------------------------------------------------------------------------------
 
 5. jsoup
-   - jsoup 1.23.2
+   - jsoup 1.24.1
 
-   Copyright: 2009-2025 Jonathan Hedley
+   Copyright: 2009-2026 Jonathan Hedley
    License: MIT License
    URL: https://jsoup.org/
    License File: LICENSE/jsoup.txt
@@ -96,8 +96,8 @@ distribution. AozoraEpub3.jar contains every library listed here.
 --------------------------------------------------------------------------------
 
 6. SLF4J (Simple Logging Facade for Java)
-   - slf4j-api 2.0.17
-   - slf4j-simple 2.0.17
+   - slf4j-api 2.0.20
+   - slf4j-simple 2.0.20
 
    Copyright: 2004-2025 QOS.ch
    License: MIT License
@@ -107,7 +107,7 @@ distribution. AozoraEpub3.jar contains every library listed here.
 --------------------------------------------------------------------------------
 
 7. Junrar
-   - junrar 7.6.1
+   - junrar 8.1.2
 
    Copyright: Alexander Roshal (UnRAR)
    License: UnRAR Free License
@@ -121,7 +121,7 @@ distribution. AozoraEpub3.jar contains every library listed here.
 --------------------------------------------------------------------------------
 
 8. FlatLaf (Flat Look and Feel)
-   - flatlaf 3.7.2
+   - flatlaf 3.8
 
    Copyright: 2019 FormDev Software GmbH
    License: Apache License 2.0
@@ -131,9 +131,9 @@ distribution. AozoraEpub3.jar contains every library listed here.
 --------------------------------------------------------------------------------
 
 9. commonmark-java
-   - commonmark 0.31.0
-   - commonmark-ext-gfm-tables 0.31.0
-   - commonmark-ext-yaml-front-matter 0.31.0
+   - commonmark 0.33.0
+   - commonmark-ext-gfm-tables 0.33.0
+   - commonmark-ext-yaml-front-matter 0.33.0
 
    Copyright: 2015 Atlassian Pty Ltd; 2015 Robin Stocker
    License: BSD 2-Clause License
@@ -193,7 +193,7 @@ This product includes software developed at
 The Apache Software Foundation (https://www.apache.org/).
 --------------------------------------------------------------------------------
 Apache Velocity - Engine
-Copyright 2000-2024 The Apache Software Foundation
+Copyright 2000-2026 The Apache Software Foundation
 
 This product includes software developed at
 The Apache Software Foundation (http://www.apache.org/).

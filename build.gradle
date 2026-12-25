@@ -11,7 +11,7 @@ version = '1.8.3-jdk21'
 
 // Gradle Wrapper を生成するためのタスク
 wrapper {
-    gradleVersion = '9.8.2'
+    gradleVersion = '9.9.4'
     distributionType = Wrapper.DistributionType.BIN
 }
 
@@ -72,31 +72,31 @@ dependencies {
         implementation 'commons-cli:commons-cli:1.11.0'
         implementation 'org.apache.commons:commons-collections4:4.6.0'
         implementation 'org.apache.commons:commons-compress:1.28.0'
-        implementation 'org.apache.commons:commons-lang3:3.21.0'  // CVE修正: StackOverflowError脆弱性対応
+        implementation 'org.apache.commons:commons-lang3:3.22.0'  // CVE修正: StackOverflowError脆弱性対応
     
     // JSoup を最新版に
-        implementation 'org.jsoup:jsoup:1.23.2'
+        implementation 'org.jsoup:jsoup:1.24.1'
     
     // Junrar を最新版に
-        implementation 'com.github.junrar:junrar:7.6.1'  // CVE修正: パストラバーサル脆弱性対応
+        implementation 'com.github.junrar:junrar:8.1.2'  // CVE修正: パストラバーサル脆弱性対応
     
     // Velocity を最新版に
-        implementation 'org.apache.velocity:velocity-engine-core:2.4.1'
+        implementation 'org.apache.velocity:velocity-engine-core:2.5'
     
     // JAI（Java Advanced Imaging）- 代替ライブラリを使用
         implementation 'org.apache.xmlgraphics:batik-transcoder:1.20'
     
     // ログの実装（SLF4J）
-        implementation 'org.slf4j:slf4j-api:2.0.17'
-        implementation 'org.slf4j:slf4j-simple:2.0.17'
+        implementation 'org.slf4j:slf4j-api:2.0.20'
+        implementation 'org.slf4j:slf4j-simple:2.0.20'
 
     // Swing の Look and Feel（GUI モダン化）
-        implementation 'com.formdev:flatlaf:3.7.2'
+        implementation 'com.formdev:flatlaf:3.8'
 
     // Markdown の入力（構文の木だけ使い、青空文庫形式へは自前で書き出す。internal #72）
-        implementation 'org.commonmark:commonmark:0.31.0'
-        implementation 'org.commonmark:commonmark-ext-gfm-tables:0.31.0'
-        implementation 'org.commonmark:commonmark-ext-yaml-front-matter:0.31.0'
+        implementation 'org.commonmark:commonmark:0.33.0'
+        implementation 'org.commonmark:commonmark-ext-gfm-tables:0.33.0'
+        implementation 'org.commonmark:commonmark-ext-yaml-front-matter:0.33.0'
     
     // テストフレームワーク
     testImplementation 'junit:junit:4.13.2'
