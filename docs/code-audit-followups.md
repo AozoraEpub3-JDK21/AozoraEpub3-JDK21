@@ -1289,6 +1289,13 @@ epubcheck 5.2.0（CI 版）でも 5.3.0（ローカル）でも、タイトル�
 
 ## 依存ライブラリ更新の判断（2026-07-25）
 
+### Velocity の次の版で既定が変わる設定 — 未対応（2026-12-25）
+
+Velocity 2.5 は、`runtime.strict_math` が false のままだと「次の版で変わる」と警告する。変換のたびに利用者の画面に出るので、
+`Epub3Writer.initVelocity()` で `runtime.deprecation.warn=false` にして止めた。**止めたので、もう知らせは来ない。**
+Velocity の次の大きい版に上げるときは、先に `runtime.strict_math=true` と `runtime.deprecation.warn=true` でテスト一式と新旧の出力比較を回し、
+テンプレート（`template/`）の計算に null や数でない値が入っていないか確かめる。
+
 ### junrar 7.5.10 → 8.0.0 — ✅ 8.1.2 へ更新（2026-12-25）。以下は見送ったときの判断
 
 **対応**: 再検討の条件（8.0.1 以降の公開・公開から 1〜2 か月）を満たしたので 8.1.2（2026-10-09 公開）へ上げた。
