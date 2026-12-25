@@ -83,14 +83,14 @@ function bindLibraryViewEvents()
 
 	el.libraryGroupAll.addEventListener('click', () => {
 		const groups = libraryGroupsOf(matchedLibraryBooks());
-		// 1 つでも開いていれば全部畳む。全部畳んであれば全部開く
-		const collapse = groups.some(group => !libraryCollapsed.has(group.id));
+		// 1 つでも開いていれば全部畳む。全部畳んであれば全部開く。名前の欄を開いている分類は畳まないので数えない
+		const collapse = groups.some(group => !libraryCollapsed.has(group.id) && !libraryGroupRenameForm(group.id));
 		for (const group of groups) {
 			if (!collapse) libraryCollapsed.delete(group.id);
-			else if (!libraryGroupRenaming(group.id)) libraryCollapsed.add(group.id);
+			else if (!libraryGroupRenameForm(group.id)) libraryCollapsed.add(group.id);
 		}
 		// 先頭から描き直す。名前の欄を開いているときだけは、欄を残すほうで描く
-		if (libraryRenamingId()) renderLibraryKeepingView();
+		if (el.libraryGrid.querySelector('.book-rename-form')) renderLibraryKeepingView();
 		else renderLibrary();
 		el.libraryGrid.scrollTop = 0;
 	});
@@ -102,8 +102,9 @@ function bindLibraryViewEvents()
 		const opened = libraryCollapsed.delete(id);
 		if (!opened) {
 			// 名前を変えている本のある分類は畳まない (打ちかけの名前や、送信の結果が消える)
-			if (libraryGroupRenaming(id)) {
-				el.libraryGrid.querySelector('.book-rename-form input').focus();
+			const form = libraryGroupRenameForm(id);
+			if (form) {
+				form.querySelector('input').focus();
 				return;
 			}
 			libraryCollapsed.add(id);
@@ -122,19 +123,14 @@ function bindLibraryViewEvents()
 	}, {passive: true});
 }
 
-/** 名前の欄を開いている本の ID。無ければ null */
-function libraryRenamingId()
+/** その分類で開いている名前の欄。無ければ null */
+function libraryGroupRenameForm(groupId)
 {
-	const form = el.libraryGrid.querySelector('.book-rename-form');
-	return form ? form.closest('.book-slot').dataset.bookId : null;
-}
-
-/** その分類に、名前の欄を開いている本があるか */
-function libraryGroupRenaming(groupId)
-{
-	const id = libraryRenamingId();
-	const item = id && libraryItems.find(i => i.group && i.group.id === groupId);
-	return !!item && item.group.books.some(book => book.id === id);
+	const item = libraryItems.find(i => i.group && i.group.id === groupId);
+	if (!item) return null;
+	const ids = new Set(item.group.books.map(book => book.id));
+	return [...el.libraryGrid.querySelectorAll('.book-rename-form')]
+		.find(form => ids.has(form.closest('.book-slot').dataset.bookId)) || null;
 }
 
 /** 絞り込みの語に使う形。全角と半角・大文字と小文字を区別しない */
@@ -160,19 +156,15 @@ function libraryNeedsAttention(book)
 }
 
 /** 棚の選択と絞り込みに合う本。並べ替えも済ませる */
-function matchedLibraryBooks()
+function matchedLibraryBooks(keepIds)
 {
 	let books = (state.library && state.library.books) ? state.library.books.slice() : [];
 	if (state.libraryShelf >= 0) books = books.filter(book => book.shelf === state.libraryShelf);
 	switch (el.libraryKind.value) {
 	case 'web': books = books.filter(book => book.source); break;
 	case 'local': books = books.filter(book => !book.source); break;
-	case 'attention': {
-		// 名前を変えている間は、更新が終わっても外さない (打ちかけの名前が消える)
-		const renaming = libraryRenamingId();
-		books = books.filter(book => book.id === renaming || libraryNeedsAttention(book));
-		break;
-	}
+	// 名前を変えている間は、更新が終わっても外さない (打ちかけの名前が消える)
+	case 'attention': books = books.filter(book => (keepIds && keepIds.has(book.id)) || libraryNeedsAttention(book)); break;
 	}
 	// 空白で区切った語を全部含む本 (「著者 書名」で探せる)
 	const words = libraryFold(el.libraryFilter.value).split(/\s+/).filter(Boolean);
@@ -266,14 +258,17 @@ function libraryGroupKey(kind, book)
  * 描くものを上から順に並べる: 見出し {group} と本 {book}。畳んだ分類は見出しだけ。
  * 「すべて畳む」の出し入れもここで合わせる
  */
-function buildLibraryItems(books)
+function buildLibraryItems(books, keepIds)
 {
 	const groups = libraryGroupsOf(books);
+	// 名前の欄を開いている本が、冊数の変化で畳んだ分類へ移ることがある。そのときは開く
+	const kept = group => !!keepIds && group.books.some(book => keepIds.has(book.id));
+	for (const group of groups) if (kept(group)) libraryCollapsed.delete(group.id);
 	el.libraryGrid.classList.toggle('grouped', groups.length > 0);
 	el.libraryGrid.classList.toggle('has-folders', books.some(book => book.subFolder));
 	el.libraryClear.hidden = !(el.libraryFilter.value.trim() || el.libraryKind.value !== 'all' || state.libraryShelf >= 0);
 	el.libraryGroupAll.hidden = groups.length === 0;
-	el.libraryGroupAll.textContent = groups.some(group => !libraryCollapsed.has(group.id)) ? 'すべて畳む' : 'すべて開く';
+	el.libraryGroupAll.textContent = groups.some(group => !libraryCollapsed.has(group.id) && !kept(group)) ? 'すべて畳む' : 'すべて開く';
 	if (groups.length === 0) return books.map(book => ({book: book}));
 	const items = [];
 	for (const group of groups) {

@@ -360,22 +360,24 @@ function renderLibraryKeepingView(openedGroup)
 	// 作り直さず、その欄 (要素) をそのまま新しいカードへ移す: 打ちかけの値・カーソルと選択・送信中の状態
 	// (「変えています…」と押せない「変える」)・失敗を書く先は、どれも欄の要素とその処理が持っている。
 	// 作り直すと、送信中の欄が押せる形で戻って 2 度送れ、失敗は外れた古い欄に書かれていた (internal #46、PR #170 の Opus)
-	const renaming = el.libraryGrid.querySelector('.book-rename-form');
-	const renamingInput = renaming ? renaming.querySelector('input') : null;
-	const renameState = renaming ? {id: renaming.closest('.book-slot').dataset.bookId,
-		// 欄の中でフォーカスを持っていた要素 (入力欄か、ボタン)
-		focused: renaming.contains(document.activeElement) ? document.activeElement : null,
-		selection: [renamingInput.selectionStart, renamingInput.selectionEnd, renamingInput.selectionDirection]} : null;
+	// 欄は何冊ぶんでも開けるので、全部を持ち越す
+	const renames = [...el.libraryGrid.querySelectorAll('.book-rename-form')].map(form => {
+		const input = form.querySelector('input');
+		return {form: form, input: input, id: form.closest('.book-slot').dataset.bookId,
+			// 欄の中でフォーカスを持っていた要素 (入力欄か、ボタン)
+			focused: form.contains(document.activeElement) ? document.activeElement : null,
+			selection: [input.selectionStart, input.selectionEnd, input.selectionDirection]};
+	});
 
-	resetLibraryItems();
+	resetLibraryItems(new Set(renames.map(rename => rename.id)));
 	const position = new Map(libraryItems.filter(item => item.book).map((item, index) => [item.book.id, index]));
 	//「続きを取る」を押した本（状態を持つ本）と、触っていた本（フォーカス・名前の欄）が、並べ替えで描いた範囲の外へ動いたら、そこまで描く
 	//（「更新が古い順」で更新した本は末尾へ動き、描かないとカードも進み具合も消える。マウスで押すとフォーカスが移らない
 	//ブラウザがあるので、フォーカスだけには頼らない。internal #24）
 	let count = Math.max(shown, LIBRARY_PAGE_SIZE);
-	// 新着を確かめただけの本は数えない (全冊を確かめた後は、描き直すたびに全冊を描くことになる)
-	const pressed = [...libraryUpdates].filter(([, update]) => update.state !== 'checked' && update.state !== 'checkFailed').map(([id]) => id);
-	for (const id of [...pressed, focusId, renameState ? renameState.id : null]) {
+	// 新着を確かめただけの本 (確かめている途中も) は数えない (全冊を確かめた後は、描き直すたびに全冊を描くことになる)
+	const pressed = [...libraryUpdates].filter(([, update]) => !update.checking && update.state !== 'checked' && update.state !== 'checkFailed').map(([id]) => id);
+	for (const id of [...pressed, focusId, ...renames.map(rename => rename.id)]) {
 		const index = position.has(id) ? position.get(id) : -1;
 		if (index >= count) count = index + 1;
 	}
@@ -386,22 +388,21 @@ function renderLibraryKeepingView(openedGroup)
 	}
 	appendLibraryCards(count);
 	el.libraryGrid.scrollTop = top;
-	if (renameState) {
-		const slot = el.libraryGrid.querySelector('.book-slot[data-book-id="' + CSS.escape(renameState.id) + '"]');
-		if (slot) {
-			slot.appendChild(renaming);
-			// 移すとフォーカスは外れる。持っていた要素へ戻す。入力欄ならカーソルと選択 (向きも) を戻す
-			if (renameState.focused) {
-				renameState.focused.focus({preventScroll: true});
-				if (renameState.focused === renamingInput && renameState.selection[0] !== null) {
-					renamingInput.setSelectionRange(...renameState.selection);
-				}
+	for (const rename of renames) {
+		const slot = librarySlotOf(rename.id);
+		if (!slot) continue;
+		slot.appendChild(rename.form);
+		// 移すとフォーカスは外れる。持っていた要素へ戻す。入力欄ならカーソルと選択 (向きも) を戻す
+		if (rename.focused) {
+			rename.focused.focus({preventScroll: true});
+			if (rename.focused === rename.input && rename.selection[0] !== null) {
+				rename.input.setSelectionRange(...rename.selection);
 			}
 		}
 	}
 	// 名前の欄 (入力欄かボタン) にフォーカスがあったなら、そこに置いたまま。カードへ移すと、打った字がどこにも
 	// 入らない (本の描き直しは落とし終えるたびに来る。internal #46)
-	if (focusId && !(renameState && renameState.focused)) {
+	if (focusId && !renames.some(rename => rename.focused)) {
 		const again = el.libraryGrid.querySelector('.book-slot[data-book-id="' + CSS.escape(focusId) + '"]');
 		const target = again ? again.querySelector(focusUpdate ? '.book-update' : '.book-card') : null;
 		if (target) target.focus({preventScroll: true});
@@ -425,12 +426,15 @@ function clearLibraryGrid()
 	closeBookMenuIfCardGone();
 }
 
-/** 絞り込み・並べ替え・分類をやり直し、一覧を空にする (描くのは appendLibraryCards) */
-function resetLibraryItems()
+/**
+ * 絞り込み・並べ替え・分類をやり直し、一覧を空にする (描くのは appendLibraryCards)
+ * @param {Set<string>} [keepIds] 名前の欄を開いている本。「新着・要確認」から外さず、入っている分類も畳まない
+ */
+function resetLibraryItems(keepIds)
 {
-	const books = matchedLibraryBooks();
+	const books = matchedLibraryBooks(keepIds);
 	libraryMatched = books.length;
-	libraryItems = buildLibraryItems(books);
+	libraryItems = buildLibraryItems(books, keepIds);
 	libraryShown = 0;
 	libraryShownBooks = 0;
 	el.libraryGrid.textContent = '';
@@ -506,9 +510,11 @@ function appendLibraryCards(count, keepNotice)
 		message = filtered ? libraryMatched + ' 冊 / 全 ' + total + ' 冊' : '全 ' + total + ' 冊';
 	}
 	if (folded > 0) message += '・畳んだ分類に ' + folded + ' 冊';
-	if (!(keepNotice && el.libraryStatus.dataset.notice)) {
-		showLibraryStatus(message);
-		delete el.libraryStatus.dataset.notice;
+	if (!keepNotice || libraryNotice === null) {
+		el.libraryStatus.textContent = message;
+		libraryNotice = null;
+	} else if (libraryNotice.withCount) {
+		el.libraryStatus.textContent = libraryNotice.text + message;
 	}
 	if (remaining > 0) el.libraryGrid.appendChild(libraryMoreButton(remaining));
 	// 押したボタンは消えるので、描き足した最初の本へフォーカスを移す
@@ -519,10 +525,13 @@ function appendLibraryCards(count, keepNotice)
 	}
 }
 
+/** 件数の欄に出している知らせ。冊数の文だけなら null。withCount なら、後ろに冊数の文が続く */
+let libraryNotice = null;
+
 function showLibraryStatus(message)
 {
 	el.libraryStatus.textContent = message;
-	el.libraryStatus.dataset.notice = '1';
+	libraryNotice = {text: message, withCount: false};
 }
 
 /** 一覧の末尾に置く「さらに表示」 */
@@ -1410,6 +1419,13 @@ function openRenameForm(slot, book, focus = true)
 			// 名前を変えたことを、その本のカードに出す (カードの書名は本の題なので、名前の変化は見えない。win2 の確認)
 			const renamed = (state.library && state.library.books || []).find(b => b.subFolder === book.subFolder && b.shelf === book.shelf
 				&& baseNameOf(b.fileName) === input.value);
+			// 名前を変えると ID も変わる。新着・失敗の状態を引き継ぐ (「新着・要確認」から消えないように)
+			const update = libraryUpdates.get(book.id);
+			if (renamed && renamed.id !== book.id && update && !update.checking) {
+				libraryUpdates.delete(book.id);
+				if (!libraryUpdates.has(renamed.id)) libraryUpdates.set(renamed.id, update);
+				renderLibraryKeepingView();
+			}
 			const renamedSlot = renamed && el.libraryGrid.querySelector('.book-slot[data-book-id="' + CSS.escape(renamed.id) + '"]');
 			const line = renamedSlot && renamedSlot.querySelector('.book-update-status');
 			if (line) line.textContent = '名前を変えました: ' + renamed.fileName;
@@ -1551,8 +1567,10 @@ async function trashBook(book)
 	libraryUpdates.delete(book.id);
 	await loadLibrary(true);
 	// 冊数と「さらに表示」は残し、その前に書く
-	el.libraryStatus.prepend('「' + (book.title || book.fileName) + '」をゴミ箱へ移しました。');
-	el.libraryStatus.dataset.notice = '1';
+	const text = '「' + (book.title || book.fileName) + '」をゴミ箱へ移しました。';
+	el.libraryStatus.prepend(text);
+	// 読み直しに失敗したときは冊数の文が無い。スクロールで描き足したら冊数だけを直す
+	libraryNotice = {text: text, withCount: state.library !== null};
 }
 
 /**
@@ -1833,7 +1851,7 @@ async function checkOneBook(book)
 	// ⟳ で更新している本は飛ばす (その結果を上書きしない。PR のゲート2)
 	const current = libraryUpdates.get(book.id);
 	if (current && (current.state === 'queued' || current.state === 'running')) return 'skipped';
-	setLibraryUpdate(book.id, {state: 'queued', message: ''});
+	setLibraryUpdate(book.id, {state: 'queued', message: '', checking: true});
 	try {
 		const job = await checkBook(book);
 		// 確かめるのに失敗したのを「更新できませんでした」と言わない
