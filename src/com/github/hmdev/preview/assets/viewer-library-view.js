@@ -86,18 +86,29 @@ function bindLibraryViewEvents()
 		// 1 つでも開いていれば全部畳む。全部畳んであれば全部開く
 		const collapse = groups.some(group => !libraryCollapsed.has(group.id));
 		for (const group of groups) {
-			if (collapse) libraryCollapsed.add(group.id);
-			else libraryCollapsed.delete(group.id);
+			if (!collapse) libraryCollapsed.delete(group.id);
+			else if (!libraryGroupRenaming(group.id)) libraryCollapsed.add(group.id);
 		}
-		renderLibrary();
+		// 先頭から描き直す。名前の欄を開いているときだけは、欄を残すほうで描く
+		if (libraryRenamingId()) renderLibraryKeepingView();
+		else renderLibrary();
+		el.libraryGrid.scrollTop = 0;
 	});
 
 	el.libraryGrid.addEventListener('click', event => {
 		const toggle = event.target.closest('button.group-toggle');
 		if (!toggle) return;
 		const id = toggle.dataset.group;
-		if (!libraryCollapsed.delete(id)) libraryCollapsed.add(id);
-		renderLibraryKeepingView();
+		const opened = libraryCollapsed.delete(id);
+		if (!opened) {
+			// 名前を変えている本のある分類は畳まない (打ちかけの名前や、送信の結果が消える)
+			if (libraryGroupRenaming(id)) {
+				el.libraryGrid.querySelector('.book-rename-form input').focus();
+				return;
+			}
+			libraryCollapsed.add(id);
+		}
+		renderLibraryKeepingView(opened ? id : undefined);
 		// 上に貼り付いた見出しで畳んだときは、その分類が画面の外へ出る。見える所へ戻す
 		const again = el.libraryGrid.querySelector('.group-toggle[data-group="' + CSS.escape(id) + '"]');
 		if (again) again.scrollIntoView({block: 'nearest'});
@@ -107,8 +118,23 @@ function bindLibraryViewEvents()
 	el.libraryGrid.addEventListener('scroll', () => {
 		if (libraryShown >= libraryItems.length) return;
 		const grid = el.libraryGrid;
-		if (grid.scrollTop + grid.clientHeight > grid.scrollHeight - 600) appendLibraryCards();
+		if (grid.scrollTop + grid.clientHeight > grid.scrollHeight - 600) appendLibraryCards(undefined, true);
 	}, {passive: true});
+}
+
+/** 名前の欄を開いている本の ID。無ければ null */
+function libraryRenamingId()
+{
+	const form = el.libraryGrid.querySelector('.book-rename-form');
+	return form ? form.closest('.book-slot').dataset.bookId : null;
+}
+
+/** その分類に、名前の欄を開いている本があるか */
+function libraryGroupRenaming(groupId)
+{
+	const id = libraryRenamingId();
+	const item = id && libraryItems.find(i => i.group && i.group.id === groupId);
+	return !!item && item.group.books.some(book => book.id === id);
 }
 
 /** 絞り込みの語に使う形。全角と半角・大文字と小文字を区別しない */
@@ -141,7 +167,12 @@ function matchedLibraryBooks()
 	switch (el.libraryKind.value) {
 	case 'web': books = books.filter(book => book.source); break;
 	case 'local': books = books.filter(book => !book.source); break;
-	case 'attention': books = books.filter(libraryNeedsAttention); break;
+	case 'attention': {
+		// 名前を変えている間は、更新が終わっても外さない (打ちかけの名前が消える)
+		const renaming = libraryRenamingId();
+		books = books.filter(book => book.id === renaming || libraryNeedsAttention(book));
+		break;
+	}
 	}
 	// 空白で区切った語を全部含む本 (「著者 書名」で探せる)
 	const words = libraryFold(el.libraryFilter.value).split(/\s+/).filter(Boolean);

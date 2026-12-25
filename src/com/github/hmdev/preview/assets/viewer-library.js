@@ -339,11 +339,17 @@ async function loadLibrary(keepView)
 	remarkRanking();
 }
 
-/** 描き直しても、描いた枚数・スクロール位置・フォーカスを保つ */
-function renderLibraryKeepingView()
+/**
+ * 描き直しても、描いた枚数・スクロール位置・フォーカスを保つ
+ * @param {string} [openedGroup] いま開いた分類の id。その中の本まで描く
+ */
+function renderLibraryKeepingView(openedGroup)
 {
+	// 読み込めていないときに描くと、失敗の文が「EPUB がありません」に変わってしまう
+	if (!state.library) return;
 	const shown = libraryShownBooks;
-	const top = el.libraryGrid.scrollTop;
+	// ランキングを出している間は一覧が隠れていて測れない。隠したときに控えた値を使う
+	const top = el.libraryGrid.hidden ? libraryScrollTop : el.libraryGrid.scrollTop;
 	const active = document.activeElement;
 	const slot = (active && active.closest) ? active.closest('.book-slot') : null;
 	const focusId = slot ? slot.dataset.bookId : null;
@@ -362,14 +368,21 @@ function renderLibraryKeepingView()
 		selection: [renamingInput.selectionStart, renamingInput.selectionEnd, renamingInput.selectionDirection]} : null;
 
 	resetLibraryItems();
-	const visible = libraryItems.filter(item => item.book).map(item => item.book);
+	const position = new Map(libraryItems.filter(item => item.book).map((item, index) => [item.book.id, index]));
 	//「続きを取る」を押した本（状態を持つ本）と、触っていた本（フォーカス・名前の欄）が、並べ替えで描いた範囲の外へ動いたら、そこまで描く
 	//（「更新が古い順」で更新した本は末尾へ動き、描かないとカードも進み具合も消える。マウスで押すとフォーカスが移らない
 	//ブラウザがあるので、フォーカスだけには頼らない。internal #24）
 	let count = Math.max(shown, LIBRARY_PAGE_SIZE);
-	for (const id of [...libraryUpdates.keys(), focusId, renameState ? renameState.id : null]) {
-		const index = id ? visible.findIndex(b => b.id === id) : -1;
+	// 新着を確かめただけの本は数えない (全冊を確かめた後は、描き直すたびに全冊を描くことになる)
+	const pressed = [...libraryUpdates].filter(([, update]) => update.state !== 'checked' && update.state !== 'checkFailed').map(([id]) => id);
+	for (const id of [...pressed, focusId, renameState ? renameState.id : null]) {
+		const index = position.has(id) ? position.get(id) : -1;
 		if (index >= count) count = index + 1;
+	}
+	const opened = openedGroup ? libraryItems.find(item => item.group && item.group.id === openedGroup) : null;
+	if (opened) {
+		const index = position.get(opened.group.books[0].id);
+		count = Math.max(count, index + Math.min(opened.group.books.length, LIBRARY_PAGE_SIZE));
 	}
 	appendLibraryCards(count);
 	el.libraryGrid.scrollTop = top;
@@ -406,6 +419,8 @@ function clearLibraryGrid()
 	libraryShown = 0;
 	libraryShownBooks = 0;
 	libraryMatched = 0;
+	el.libraryGroupAll.hidden = true;
+	el.libraryClear.hidden = true;
 	el.libraryGrid.textContent = '';
 	closeBookMenuIfCardGone();
 }
@@ -433,14 +448,20 @@ function shelfScopeCount()
 /** 絞り込みと並べ替えをやり直して、先頭から描き直す */
 function renderLibrary()
 {
+	if (!state.library) return;
 	resetLibraryItems();
 	appendLibraryCards();
 	el.libraryGrid.scrollTop = 0;
+	libraryScrollTop = 0;
 	closeBookMenuIfCardGone();
 }
 
-/** 続きのカードを描き足す (count は本の冊数。既定は 1 ページぶん)。全部描き切るまで「さらに表示」を出す */
-function appendLibraryCards(count)
+/**
+ * 続きのカードを描き足す。全部描き切るまで「さらに表示」を出す
+ * @param {number} [count] 描き足す本の冊数。既定は 1 ページぶん
+ * @param {boolean} [keepNotice] 出している知らせ (「新着のある本: n 冊」など) を、冊数の文で上書きしない
+ */
+function appendLibraryCards(count, keepNotice)
 {
 	const limit = libraryShownBooks + (count || LIBRARY_PAGE_SIZE);
 	const last = el.libraryGrid.querySelector('.library-more');
@@ -450,10 +471,10 @@ function appendLibraryCards(count)
 	// 分類しているときは、いちばん下の区画の続きから
 	const sections = el.libraryGrid.querySelectorAll('.book-cards');
 	let target = sections.length ? sections[sections.length - 1] : el.libraryGrid;
-	// 見出しは冊数に数えない。全部畳んだときに、見出しを途中で打ち切らないため
+	// 畳んだ見出しは冊数に数えず、打ち切らない。開いている見出しは、続く本を描けないときは次へ回す (空の区画を見せない)
 	while (libraryShown < libraryItems.length) {
 		const item = libraryItems[libraryShown];
-		if (item.book && libraryShownBooks >= limit) break;
+		if (libraryShownBooks >= limit && (item.book || !libraryCollapsed.has(item.group.id))) break;
 		if (item.group) {
 			const section = libraryGroupSection(item.group);
 			el.libraryGrid.appendChild(section);
@@ -485,7 +506,10 @@ function appendLibraryCards(count)
 		message = filtered ? libraryMatched + ' 冊 / 全 ' + total + ' 冊' : '全 ' + total + ' 冊';
 	}
 	if (folded > 0) message += '・畳んだ分類に ' + folded + ' 冊';
-	showLibraryStatus(message);
+	if (!(keepNotice && el.libraryStatus.dataset.notice)) {
+		showLibraryStatus(message);
+		delete el.libraryStatus.dataset.notice;
+	}
 	if (remaining > 0) el.libraryGrid.appendChild(libraryMoreButton(remaining));
 	// 押したボタンは消えるので、描き足した最初の本へフォーカスを移す
 	if (moreFocused) {
@@ -498,6 +522,7 @@ function appendLibraryCards(count)
 function showLibraryStatus(message)
 {
 	el.libraryStatus.textContent = message;
+	el.libraryStatus.dataset.notice = '1';
 }
 
 /** 一覧の末尾に置く「さらに表示」 */
@@ -1527,6 +1552,7 @@ async function trashBook(book)
 	await loadLibrary(true);
 	// 冊数と「さらに表示」は残し、その前に書く
 	el.libraryStatus.prepend('「' + (book.title || book.fileName) + '」をゴミ箱へ移しました。');
+	el.libraryStatus.dataset.notice = '1';
 }
 
 /**
@@ -1754,7 +1780,12 @@ async function checkSingleBook(book)
 	librarySingleChecks++;
 	updateCheckAllButton();
 	try {
-		await checkOneBook(book);
+		const result = await checkOneBook(book);
+		// 「新着・要確認」で絞っているとき、新着の無かった本は一覧から外れる。結果はカードで読めなくなるので、ここに出す
+		if (el.libraryKind.value === 'attention') {
+			renderLibraryKeepingView();
+			if (result === 'none') showLibraryStatus('「' + (book.title || book.fileName) + '」に新着はありません');
+		}
 	} finally {
 		librarySingleChecks--;
 		updateCheckAllButton();

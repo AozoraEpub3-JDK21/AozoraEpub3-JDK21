@@ -66,17 +66,27 @@ function scheduleRemoteSave()
 {
 	if (!remoteSettingsLoaded) return;
 	if (remoteSaveTimer !== null) clearTimeout(remoteSaveTimer);
-	remoteSaveTimer = setTimeout(() => {
-		remoteSaveTimer = null;
-		fetch('api/settings', {
-			method: 'POST',
-			headers: {'Content-Type': 'application/json'},
-			body: JSON.stringify(state.settings)
-		}).catch(() => {
-			/* 保存に失敗してもプレビューの利用は続けられる */
-		});
-	}, 400);
+	remoteSaveTimer = setTimeout(sendRemoteSettings, 400);
 }
+
+/** 待っている保存があれば、いま送る。ページを閉じる間際でも届くよう keepalive を付ける */
+function sendRemoteSettings()
+{
+	if (remoteSaveTimer === null) return;
+	clearTimeout(remoteSaveTimer);
+	remoteSaveTimer = null;
+	fetch('api/settings', {
+		method: 'POST',
+		headers: {'Content-Type': 'application/json'},
+		body: JSON.stringify(state.settings),
+		keepalive: true
+	}).catch(() => {
+		/* 保存に失敗してもプレビューの利用は続けられる */
+	});
+}
+
+// 変えてすぐ閉じても残るようにする (待っている間に閉じると、次は別のポートなので localStorage からも戻らない)
+window.addEventListener('pagehide', sendRemoteSettings);
 
 /** スライダ・セレクトの表示値を state に合わせる */
 function syncSettingsInputs()
