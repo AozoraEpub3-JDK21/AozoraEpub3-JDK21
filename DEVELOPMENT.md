@@ -93,16 +93,16 @@ AozoraEpub3/
 
 ### Java環境
 - **Java**: 21（実行はJRE 21で可、開発/ビルドはJDK 21が必要）
-- **ビルドツール**: Gradle 9.8.2（Wrapper 同梱）
+- **ビルドツール**: Gradle 9.9.4（Wrapper 同梱）
 - **テスト**: JUnit 4.13.2
 
 ### 主要ライブラリ（抜粋）
-- **Apache Velocity 2.4.1**: テンプレートエンジン（EPUB生成）
-- **JSoup 1.23.2**: HTML解析
-- **Apache Commons**: CLI 1.11.0, Collections 4.6.0, Compress 1.28.0, Lang3 3.21.0
-- **Junrar 7.6.1**: RAR解凍
+- **Apache Velocity 2.5**: テンプレートエンジン（EPUB生成）
+- **JSoup 1.24.1**: HTML解析
+- **Apache Commons**: CLI 1.11.0, Collections 4.6.0, Compress 1.28.0, Lang3 3.22.0
+- **Junrar 8.1.2**: RAR解凍（RAR4・RAR5）
 - **Apache Batik 1.20**: 画像トランスコーディング（JAI代替）
-- **SLF4J 2.0.17**: ロギング
+- **SLF4J 2.0.20**: ロギング
 
 依存を足したり版を上げたりしたら、`THIRD-PARTY-NOTICES.txt` の一覧（間接依存も含む）と、`lib/LICENSE/` のライセンス文を合わせてください。Apache License 2.0 のライブラリは、NOTICE ファイルの中身も一覧の後半に写してください（jar の中では同じ名前の NOTICE が 1 つしか残らないため）。`gradlew check`（`build` も）が `checkThirdPartyNotices` で、jar に入るライブラリと一覧の食い違い、一覧が指すライセンス文の欠け、各 jar の NOTICE が写されていないことを検出します。
 
